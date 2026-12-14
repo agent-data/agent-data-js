@@ -1,1 +1,0 @@
-import { SwrPlugin } from "./types.mjs";

@@ -1,1 +1,0 @@
-import { HeyApiExamplesPlugin } from "./types.mjs";
