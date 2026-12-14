@@ -1,6 +1,6 @@
 # Maintain configuration types
 
-`@agent-data/codegen` bundles `@hey-api/openapi-ts` 0.99.0 and `@hey-api/shared` 0.5.0. The patch adds a types-only `./config` export so TypeScript can check settings without [loading unrelated frameworks](https://github.com/hey-api/hey-api/issues/4493). The [runtime helper](https://github.com/hey-api/hey-api/blob/c9dc0b94b0bfd53b8614e31f450607e1db4d3c05/packages/openapi-ts/src/index.ts) stays unchanged.
+`@agent-data/codegen` bundles `@hey-api/openapi-ts` 0.99.0 and `@hey-api/shared` 0.5.0. Codegen preparation adds a types-only `./config` export so TypeScript can check settings without [loading unrelated frameworks](https://github.com/hey-api/hey-api/issues/4493). The [runtime helper](https://github.com/hey-api/hey-api/blob/c9dc0b94b0bfd53b8614e31f450607e1db4d3c05/packages/openapi-ts/src/index.ts) stays unchanged.
 
 `defineConfig` accepts an object, an array, or a synchronous or asynchronous function that returns either. Codegen supplies paths, so `input`, `output`, and `output.path` are optional. Other [options and callbacks](https://heyapi.dev/docs/openapi/typescript/configuration) retain their types.
 
@@ -36,6 +36,11 @@ The [Apache 2.0 license](https://github.com/agent-data/agent-data-js/blob/main/c
 
 ## Replace the patch
 
-Test a published generator release in a fresh project without unrelated frameworks. Run the [installed package tests](https://github.com/agent-data/agent-data-js/blob/main/RELEASING.md#local-tooling-checks-for-contributors) with strict TypeScript checks, including dependencies. Check valid settings, invalid options, callback inference, and custom plugins in both import orders.
+For the [installed package tests](https://github.com/agent-data/agent-data-js/blob/main/RELEASING.md#local-tooling-checks-for-contributors), also export `CODEGEN_TARBALL` with the absolute path to the candidate `@agent-data/codegen` archive. If the variable is empty or unset, `npm test` packs the patched checkout. The plugin test runs inside codegen with a preconfigured plugin.
+
+1. Install the candidate archive in a fresh application without unrelated frameworks. Check that the application and the installed helper resolve the same unmodified published generator.
+2. Use strict TypeScript checks in `NodeNext` mode with `skipLibCheck` set to `false`. Ordinary and custom Fetch settings must compile without framework imports or manual paths. Invalid options and values must fail.
+3. Compile application source in the same installation, first with the generator alone, then with both packages in each import order. Record existing dependency errors separately. Require no new dependency errors and no application errors.
+4. Pass a registered plugin key directly to each `defineConfig`. TypeScript must infer the callback parameter type. Check that `ExpressionTransformer` is assignable in both directions between the generator and the helper.
 
 Compare generated clients and notices through `add`, `generate`, `check`, `preview`, and `adopt`. Remove the patch and this note when the unmodified release passes these checks.
