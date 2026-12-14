@@ -95,6 +95,8 @@ These checks apply to the source-generation tool. Skip them for an SDK-only rele
 2. [Package the native comparator](components/sdk-codegen/native/REDISTRIBUTION.md#package-a-selected-target) for your host.
 3. Set `CODEGEN_NATIVE_TARBALL` to the absolute path of the resulting npm archive.
 
+By default, `npm test` packs the checkout. To test an existing archive instead, export `CODEGEN_TARBALL` with its absolute path before running the block.
+
 Run this block from the repository root.
 
 ```sh
@@ -106,7 +108,9 @@ npm exec --yes --package=npm@10.9.9 -- sh -ec '
 '
 ```
 
-The tests pack and install the tool with those archives and replay saved API responses. Local builds do not produce npm provenance. Use the registry package for public installation instructions.
+The tests install the tool with the SDK and comparator archives and replay saved API responses. Check the [supported settings](components/sdk-codegen/README.md#supported-settings) with strict TypeScript, `NodeNext`, and `skipLibCheck: false`. Check that TypeScript rejects misspelled options and invalid values.
+
+Local builds do not produce npm provenance. Use the registry package for public installation instructions.
 
 ## Configure staging authority
 
@@ -218,7 +222,9 @@ Before staging the tools, check that the selected artifact excludes the publishe
 
 The current `scope=all` run downloads about 41 MB of comparator archives plus npm dependencies. It packs the native distributions and tests codegen on Linux x64.
 
-Check [native notices and execution](components/sdk-codegen/native/REDISTRIBUTION.md) on each advertised target. Inspect the [configuration types and bundled licenses](components/sdk-codegen/CONFIGURATION-TYPES.md) in the final archive.
+Check [native notices and execution](components/sdk-codegen/native/REDISTRIBUTION.md) on each advertised target. Inspect the tool archive for declarations and notices. Check that npm installs the pinned generator separately.
+
+Compare the generated files before and after an update. Keep `LICENSE.hey-api` with the tool and each generated client.
 
 Publish all five native packages first. Batch approvals have independent outcomes. Check the SDK and all five native versions in the registry before approving codegen.
 

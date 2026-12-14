@@ -1,1 +1,0 @@
-import { TanStackSvelteQueryPlugin } from "./types.mjs";

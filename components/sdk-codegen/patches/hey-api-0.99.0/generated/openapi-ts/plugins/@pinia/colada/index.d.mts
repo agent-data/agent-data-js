@@ -1,1 +1,0 @@
-import { PiniaColadaPlugin } from "./types.mjs";

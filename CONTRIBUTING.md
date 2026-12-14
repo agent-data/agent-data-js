@@ -39,14 +39,13 @@ Keep the contract and its [snapshot record](contracts/platform/provenance.json) 
 
 ## Work on the source-generation tool
 
-The [source-generation tool](components/sdk-codegen/README.md) has its own dependencies. Run these commands from `components/sdk-codegen`.
+The [source-generation tool](components/sdk-codegen/README.md) has its own dependencies. Install them from `components/sdk-codegen`.
 
 ```sh
 npm exec --yes --package=npm@10.9.9 -- npm ci --ignore-scripts --omit=optional
-npm run prepare:types
 ```
 
-The second command prepares the [Hey API configuration types](components/sdk-codegen/CONFIGURATION-TYPES.md) in the local dependencies. Follow the [local tooling checks](RELEASING.md#local-tooling-checks-for-contributors) to test with the SDK and native comparator packages.
+Follow the [local tooling checks](RELEASING.md#local-tooling-checks-for-contributors) to test with the SDK and native comparator packages.
 
 ## Submit a change
 

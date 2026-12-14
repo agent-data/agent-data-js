@@ -55,6 +55,14 @@ const cli = path.join(project, "node_modules/@agent-data/codegen/src/cli.mjs");
 const linkedInReplay = new URL("./replay-source.mjs", import.meta.url).href;
 const linkedInModule = `import {defineConfig} from '@agent-data/codegen';
 export default defineConfig({output:{importFileExtension:'.js'},plugins:['@hey-api/typescript',{name:'@hey-api/client-fetch',throwOnError:true},{name:'@hey-api/sdk',paramsStructure:'flat',operations:{strategy:'single',containerName:'LinkedIn'}}]});`;
+const jobsModule = `
+    import { defineConfig } from "@agent-data/codegen";
+    export default defineConfig({
+      output: { importFileExtension: ".js" },
+      plugins: ["@hey-api/typescript", "@hey-api/client-fetch",
+        { name: "@hey-api/sdk", operations: { strategy: "single", containerName: "JobPostings" } }],
+    });
+  `;
 const linkedInSource = {
   heyConfig: "hey.config.mjs",
   exportName: "LinkedIn",
@@ -92,13 +100,27 @@ async function files(dir) {
       ]),
   );
 }
-test("installed native configuration compiles strictly without generator-owned paths or framework dependencies", () => {
-  success(run(process.execPath, [
+
+// These settings use only the public codegen types. Check package paths so
+// changes to the generator's file layout cannot hide a type dependency.
+// https://www.typescriptlang.org/tsconfig/listFiles.html
+function assertSettingsDependencies(graph) {
+  assert.doesNotMatch(
+    graph.replaceAll("\\", "/"),
+    /(?:^|\/)node_modules\/(?:@hey-api\/openapi-ts|@angular|nuxt|vue|axios|ofetch|ky)\//m,
+  );
+}
+
+test("installed LinkedIn and Job Postings settings emit declarations without plugin or framework types", async () => {
+  await writeFile(path.join(project, "jobs-short.config.mjs"), jobsModule);
+  const graph = success(run(process.execPath, [
     path.join(project, "node_modules/typescript/bin/tsc"),
-    "--noEmit", "--strict", "--skipLibCheck", "false", "--allowJs", "--checkJs",
+    "--strict", "--skipLibCheck", "false", "--allowJs", "--checkJs",
+    "--declaration", "--emitDeclarationOnly", "--outDir", "settings-types",
     "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext",
-    "hey.config.mjs",
+    "--listFiles", "hey.config.mjs", "jobs-short.config.mjs",
   ]));
+  assertSettingsDependencies(graph);
 });
 
 test("installed helper preserves native configuration forms and contextual callback types", async () => {
@@ -117,9 +139,8 @@ await defineConfig({plugins:[{name:'@hey-api/sdk',operations:{containerName:name
 `);
   const compiler = path.join(project, "node_modules/typescript/bin/tsc");
   const args = ["--noEmit", "--strict", "--skipLibCheck", "false", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext"];
-  success(run(process.execPath, [compiler, ...args, "config-forms.mts"]));
-  const graph = success(run(process.execPath, [compiler, ...args, "--listFilesOnly", "config-forms.mts"]));
-  assert.doesNotMatch(graph, /node_modules\/(?:@angular|nuxt|vue|axios|ofetch|ky)\//);
+  const graph = success(run(process.execPath, [compiler, ...args, "--listFiles", "config-forms.mts"]));
+  assertSettingsDependencies(graph);
   await writeFile(path.join(project, "config-runtime.mjs"), `import assert from 'node:assert/strict';
 import {defineConfig} from '@agent-data/codegen';
 import selected from './hey.config.mjs';
@@ -134,40 +155,6 @@ for (const value of [config,array]) {
 assert.equal(calls,4);
 `);
   success(run(process.execPath, ["config-runtime.mjs"]));
-});
-
-test("installed native declaration entries retain one plugin and DSL type owner", async () => {
-  // Put the probe beside the installed helper so ordinary package resolution uses
-  // its bundled native producer, rather than a second unpatched upstream package.
-  const nativeConsumer = path.dirname(path.dirname(cli));
-  const native = `import {defineConfig, definePluginConfig, type DefinePlugin, type Plugin, type TsDsl} from '@hey-api/openapi-ts';
-import type {PluginInstanceTypes} from '@hey-api/shared';
-type CustomConfig = Plugin.Name<'linkedin-custom'> & Plugin.Hooks & {transform?: (name:string)=>string};
-type CustomPlugin = DefinePlugin<CustomConfig>;
-declare module '@hey-api/shared' {interface PluginConfigMap {'linkedin-custom':CustomPlugin['Types'];}}
-const plugin: CustomPlugin['Config'] = {name:'linkedin-custom',config:{},handler:()=>{}};
-const defineCustom = definePluginConfig(plugin);
-declare const rootNode: TsDsl;
-const contextNode: PluginInstanceTypes['Node'] = rootNode;
-const sameNode: TsDsl = contextNode;
-await defineConfig({input:'./retained.json',output:'./generated',plugins:[defineCustom({transform:name=>name.toUpperCase()})]});
-`;
-  const wrapper = "import {defineConfig as defineCodegen} from '@agent-data/codegen';\n";
-  const useWrapper = "await defineCodegen({plugins:[defineCustom({transform:name=>name.toUpperCase()})]});\n";
-  const compiler = path.join(project, "node_modules/typescript/bin/tsc");
-  const args = ["--noEmit", "--strict", "--skipLibCheck", "false", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext"];
-  const diagnostics = [];
-  for (const [name, body] of [["native-root.mts", native], ["native-root-first.mts", native + wrapper + useWrapper], ["native-config-first.mts", wrapper + native + useWrapper]]) {
-    const input = path.join(nativeConsumer, name);
-    await writeFile(input, body);
-    const result = run(process.execPath, [compiler, ...args, input]);
-    assert.doesNotMatch(result.stdout, /TS2717|native-(?:root|root-first|config-first)\.mts\(/);
-    diagnostics.push({status:result.status, stdout:result.stdout, stderr:result.stderr});
-  }
-  // The root still exposes upstream framework declarations. Config must add no
-  // errors or nominal-identity conflicts to that native-only baseline.
-  assert.deepEqual(diagnostics[1], diagnostics[0]);
-  assert.deepEqual(diagnostics[2], diagnostics[0]);
 });
 
 test("installed configuration rejects native option and value mistakes without declaration errors", async () => {
@@ -653,14 +640,7 @@ test("installed source generation identifies Yarn settings without retaining reg
       npmAuthToken: marker,
     } },
   }));
-  await writeFile(path.join(cwd, "jobs.config.mjs"), `
-    import { defineConfig } from "@agent-data/codegen";
-    export default defineConfig({
-      output: { importFileExtension: ".js" },
-      plugins: ["@hey-api/typescript", "@hey-api/client-fetch",
-        { name: "@hey-api/sdk", operations: { strategy: "single", containerName: "JobPostings" } }],
-    });
-  `);
+  await writeFile(path.join(cwd, "jobs.config.mjs"), jobsModule);
   function call(command, ...args) {
     const result = run(process.execPath, [
       cli, command, "--source", "jobs", "--json", ...args,

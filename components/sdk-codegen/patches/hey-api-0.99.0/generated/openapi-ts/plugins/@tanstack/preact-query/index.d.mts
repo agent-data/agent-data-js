@@ -1,1 +1,0 @@
-import { TanStackPreactQueryPlugin } from "./types.mjs";

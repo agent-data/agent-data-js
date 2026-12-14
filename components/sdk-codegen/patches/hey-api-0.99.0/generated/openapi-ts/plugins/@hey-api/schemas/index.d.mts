@@ -1,1 +1,0 @@
-import { HeyApiSchemasPlugin } from "./types.mjs";

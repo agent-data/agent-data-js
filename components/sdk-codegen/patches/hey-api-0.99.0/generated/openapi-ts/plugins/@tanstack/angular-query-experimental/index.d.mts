@@ -1,1 +1,0 @@
-import { TanStackAngularQueryPlugin } from "./types.mjs";

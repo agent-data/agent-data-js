@@ -1,1 +1,0 @@
-import { ArktypePlugin } from "./types.mjs";
