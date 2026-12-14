@@ -137,6 +137,10 @@ jobs:
 
   stage:
     if: inputs.operation == 'stage'
+    # Temporary first release only. Restrict this environment to main before adding its secret.
+    environment:
+      name: npm-sdk-first-stage
+      deployment: false
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -156,6 +160,7 @@ jobs:
         with:
           node-version: '22.23.4'
           package-manager-cache: false
+          registry-url: https://registry.npmjs.org/
       - name: Require the selected preparation
         run: |
           node <<'NODE'
@@ -229,7 +234,9 @@ jobs:
       - name: Submit the verified SDK for maintainer approval
         env:
           SDK_VERSION: ${{ steps.verify.outputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_SDK_FIRST_STAGE_TOKEN }}
         run: |
+          : "${NODE_AUTH_TOKEN:?Missing staging token.}"
           cd "$RUNNER_TEMP/stage"
           node --input-type=module <<'NODE'
           import { spawn } from 'node:child_process';
