@@ -8,9 +8,24 @@ The first npm release includes only [`@agent-data/sdk`](https://github.com/agent
 
 Use Node.js 22.18.0 or later for the tool. See [SDK compatibility](https://github.com/agent-data/agent-data-js/blob/main/COMPATIBILITY.md) for application requirements.
 
-Follow the [contribution guide](https://github.com/agent-data/agent-data-js/blob/main/CONTRIBUTING.md#work-on-the-source-generation-tool) to install dependencies and prepare the [configuration types](https://github.com/agent-data/agent-data-js/blob/main/components/sdk-codegen/CONFIGURATION-TYPES.md).
+Follow the [contribution guide](https://github.com/agent-data/agent-data-js/blob/main/CONTRIBUTING.md#work-on-the-source-generation-tool) to install dependencies. npm installs the unmodified `@hey-api/openapi-ts@0.99.0` package as a regular dependency.
 
 Keep credentials, private inputs, and generation records out of commits, CI artifacts, and support uploads. Git ignore rules do not affect files Git already tracks.
+
+## Supported settings
+
+The tool supplies `input` and `output.path`. The `defineConfig` helper accepts an object, an array, or a synchronous or asynchronous function that returns either.
+
+TypeScript checks these source client settings.
+
+| Setting | How to use it |
+| --- | --- |
+| TypeScript output | Use `@hey-api/typescript`. Set `output.importFileExtension` to `'.js'` for JavaScript imports. |
+| Fetch errors | Use `throwOnError: true` to match the SDK’s default for bound clients. |
+| SDK parameters | Set `paramsStructure` to `'flat'` or `'grouped'`. |
+| Class name | Set `operations.strategy` to `'single'`. Set `operations.containerName` to a string or a `(name: string) => string` function. |
+
+Keep the generated class name identical to `exportName` in the source settings.
 
 ## Test an update
 
