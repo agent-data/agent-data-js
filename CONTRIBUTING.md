@@ -46,7 +46,7 @@ npm exec --yes --package=npm@10.9.9 -- npm ci --ignore-scripts --omit=optional
 npm run prepare:types
 ```
 
-The second command prepares the [Hey API configuration types](components/sdk-codegen/CONFIGURATION-TYPES.md) in the local dependencies. Follow the [local tooling checks](RELEASING.md#local-tooling-checks-for-contributors) to test with the SDK and native comparator packages.
+The second command installs the [configuration types](components/sdk-codegen/CONFIGURATION-TYPES.md) in `node_modules`. Follow the [local tooling checks](RELEASING.md#local-tooling-checks-for-contributors) to test with the SDK and native comparator packages.
 
 ## Submit a change
 

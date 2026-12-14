@@ -6,7 +6,7 @@ The first npm release includes only [`@agent-data/sdk`](https://github.com/agent
 
 ## Prepare a checkout
 
-Use Node.js 22.18.0 or later. The tool uses Hey API 0.99.0 and TypeScript 5.9.3. These development dependencies do not change the [SDK requirements](https://github.com/agent-data/agent-data-js/blob/main/COMPATIBILITY.md).
+Use Node.js 22.18.0 or later for the tool. See [SDK compatibility](https://github.com/agent-data/agent-data-js/blob/main/COMPATIBILITY.md) for application requirements.
 
 Follow the [contribution guide](https://github.com/agent-data/agent-data-js/blob/main/CONTRIBUTING.md#work-on-the-source-generation-tool) to install dependencies and prepare the [configuration types](https://github.com/agent-data/agent-data-js/blob/main/components/sdk-codegen/CONFIGURATION-TYPES.md).
 
