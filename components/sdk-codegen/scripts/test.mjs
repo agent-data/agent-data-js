@@ -7,16 +7,13 @@ import { archive } from "../test/archives.mjs";
 archive("SDK_TARBALL");
 if (process.env.CODEGEN_NATIVE_TARBALL) archive("CODEGEN_NATIVE_TARBALL");
 
-// npm pack runs prepack, which updates installed declarations. Pack once
-// before Node starts the isolated test files. CI supplies the reviewed archive.
-// https://docs.npmjs.com/cli/v10/using-npm/scripts/#npm-pack
+// Use the same archive for both test projects. CI supplies the reviewed archive.
+// https://docs.npmjs.com/cli/v10/commands/npm-pack/#description
 // https://nodejs.org/api/test.html#test-runner-execution-model
 if (!process.env.CODEGEN_TARBALL) {
   const dir = await mkdtemp(path.join(tmpdir(), "agent-data-pack-"));
-  // Keep prepack stdout separate from the JSON result.
-  // https://docs.npmjs.com/cli/v10/using-npm/config/#foreground-scripts
   const [packed] = JSON.parse(execFileSync("npm", [
-    "pack", "--json", "--foreground-scripts=false", "--pack-destination", dir,
+    "pack", "--json", "--pack-destination", dir,
   ], { encoding: "utf8" }));
   process.env.CODEGEN_TARBALL = path.join(dir, packed.filename);
 }

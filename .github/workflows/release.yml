@@ -87,7 +87,6 @@ jobs:
         if: inputs.scope == 'all'
         run: |
           npm ci --prefix components/sdk-codegen --ignore-scripts --omit=optional --no-audit --no-fund
-          npm run prepare:types --prefix components/sdk-codegen
           cd components/sdk-codegen
           npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/candidate/codegen-pack.json"
           mkdir "$RUNNER_TEMP/codegen-consumer"

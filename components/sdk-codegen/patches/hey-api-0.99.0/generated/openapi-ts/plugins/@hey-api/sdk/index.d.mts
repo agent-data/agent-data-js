@@ -1,1 +1,0 @@
-import { HeyApiSdkPlugin } from "./types.mjs";

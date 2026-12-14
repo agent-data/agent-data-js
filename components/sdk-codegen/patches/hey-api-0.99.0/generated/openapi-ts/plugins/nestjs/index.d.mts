@@ -1,1 +1,0 @@
-import { NestJsPlugin } from "./types.mjs";

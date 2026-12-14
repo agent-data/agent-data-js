@@ -1,1 +1,0 @@
-import { HttpResourcesConfig, UserHttpResourcesConfig } from "./types.mjs";

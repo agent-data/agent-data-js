@@ -1,1 +1,0 @@
-import { FastifyPlugin } from "./types.mjs";
