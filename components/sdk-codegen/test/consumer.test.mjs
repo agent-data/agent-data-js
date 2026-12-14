@@ -100,6 +100,17 @@ async function files(dir) {
       ]),
   );
 }
+
+// These settings use only the public codegen types. Check package paths so
+// changes to the generator's file layout cannot hide a type dependency.
+// https://www.typescriptlang.org/tsconfig/listFiles.html
+function assertSettingsDependencies(graph) {
+  assert.doesNotMatch(
+    graph.replaceAll("\\", "/"),
+    /(?:^|\/)node_modules\/(?:@hey-api\/openapi-ts|@angular|nuxt|vue|axios|ofetch|ky)\//m,
+  );
+}
+
 test("installed LinkedIn and Job Postings settings emit declarations without plugin or framework types", async () => {
   await writeFile(path.join(project, "jobs-short.config.mjs"), jobsModule);
   const graph = success(run(process.execPath, [
@@ -109,7 +120,7 @@ test("installed LinkedIn and Job Postings settings emit declarations without plu
     "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext",
     "--listFiles", "hey.config.mjs", "jobs-short.config.mjs",
   ]));
-  assert.doesNotMatch(graph.replaceAll("\\", "/"), /node_modules\/(?:@hey-api\/openapi-ts\/dist\/plugins|@angular|nuxt|vue|axios|ofetch|ky)\//);
+  assertSettingsDependencies(graph);
 });
 
 test("installed helper preserves native configuration forms and contextual callback types", async () => {
@@ -128,9 +139,8 @@ await defineConfig({plugins:[{name:'@hey-api/sdk',operations:{containerName:name
 `);
   const compiler = path.join(project, "node_modules/typescript/bin/tsc");
   const args = ["--noEmit", "--strict", "--skipLibCheck", "false", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext"];
-  success(run(process.execPath, [compiler, ...args, "config-forms.mts"]));
-  const graph = success(run(process.execPath, [compiler, ...args, "--listFilesOnly", "config-forms.mts"]));
-  assert.doesNotMatch(graph, /node_modules\/(?:@angular|nuxt|vue|axios|ofetch|ky)\//);
+  const graph = success(run(process.execPath, [compiler, ...args, "--listFiles", "config-forms.mts"]));
+  assertSettingsDependencies(graph);
   await writeFile(path.join(project, "config-runtime.mjs"), `import assert from 'node:assert/strict';
 import {defineConfig} from '@agent-data/codegen';
 import selected from './hey.config.mjs';
