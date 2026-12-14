@@ -1,5 +1,15 @@
 # Release notes
 
+## Source-generation tool 0.1.0 (unreleased)
+
+The [package instructions](components/sdk-codegen/README.md) describe the upcoming `@agent-data/codegen` release. Use the [SDK alone](README.md#install) to inspect APIs or run existing generated clients.
+
+- Generate a typed client and its settings from a catalog API handle with `add`.
+- Use `check` to save an update candidate and `preview` to inspect contract and declaration changes.
+- Use `adopt` to copy the inspected files and preserve your entry point.
+
+See [tool requirements](COMPATIBILITY.md#source-generation-tool) for Node.js and native comparison targets.
+
 ## Client library 0.3.0
 
 [Install `@agent-data/sdk@0.3.0`](README.md#install) to search the API catalog from JavaScript or TypeScript.

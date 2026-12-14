@@ -58,7 +58,13 @@ TypeScript 5.8 adds [`NodeNext` support for loading ES modules with `require()`]
 
 ## Source-generation tool
 
-The SDK release excludes the source-generation tool. Its [development requirements](components/sdk-codegen/README.md) apply only to contributors working on the tool.
+These requirements apply to the unreleased `@agent-data/codegen@0.1.0` package. Dynamic clients and existing generated clients need only [the SDK](#client-library).
+
+Use Node.js 22.18.0 or later to generate TypeScript clients and review updates. See [supported settings](components/sdk-codegen/README.md#supported-settings) for configuration and [contributing](CONTRIBUTING.md#work-on-the-source-generation-tool) for local development.
+
+The [native comparator](components/sdk-codegen/native/REDISTRIBUTION.md#check-target-coverage) packages target macOS, Linux, and Windows on x64 and arm64. Without a matching package, semantic analysis reports `unavailable`. You can still generate clients.
+
+Keep the lockfile, API contract, and settings to repeat generation with the same inputs. Compatible tool updates preserve public signatures for unchanged inputs. Formatting can change.
 
 ## Maintenance
 

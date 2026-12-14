@@ -6,28 +6,49 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Prepare archives, or stage an already reviewed preparation
+        description: Prepare archives, submit for review, or verify published packages
         type: choice
-        options: [prepare, stage]
+        options: [prepare, stage, verify-public, verify-release]
         default: prepare
         required: true
       scope:
-        description: Prepare sdk or all. Staging accepts sdk only.
+        description: Select sdk or tooling. Use all for inspection only.
         type: choice
-        options: [sdk, all]
+        options: [sdk, all, tooling]
+        default: sdk
+        required: true
+      stage_group:
+        description: For stage, choose sdk with sdk scope or native or codegen with tooling scope
+        type: choice
+        options: [sdk, native, codegen]
         default: sdk
         required: true
       candidate_run_id:
-        description: Preparation run ID (required for stage)
+        description: Preparation run ID for stage or verify-public
         type: string
       candidate_run_attempt:
-        description: Preparation attempt number (required for stage)
+        description: Preparation attempt number for stage or verify-public
         type: string
       candidate_artifact_id:
-        description: Reviewed sdk-candidate artifact ID (required for stage)
+        description: Reviewed sdk-candidate artifact ID for stage or verify-public
         type: string
       sdk_sha256:
-        description: Independently reviewed SDK tarball SHA-256 in lowercase hex (required for stage)
+        description: Reviewed SDK tarball SHA-256 in lowercase hex for SDK staging only
+        type: string
+      artifact_sha256:
+        description: Reviewed ZIP SHA-256 in lowercase hex for tooling staging or verify-public
+        type: string
+      tooling_sha256:
+        description: Independent SHA-256 of SHA256SUMS in lowercase hex for tooling staging or verify-public
+        type: string
+      recovery_targets:
+        description: Native recovery only. List reconciled missing targets in pack order, separated by commas.
+        type: string
+      verification_run_id:
+        description: Successful verify-public run ID for codegen staging only
+        type: string
+      verification_run_attempt:
+        description: Successful verify-public attempt number for codegen staging only
         type: string
 
 permissions:
@@ -37,6 +58,9 @@ jobs:
   prepare:
     if: inputs.operation == 'prepare'
     runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.candidate.outputs.artifact-id }}
+      artifact_digest: ${{ steps.candidate.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -51,21 +75,38 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund npm@10.9.9
           echo "$RUNNER_TEMP/npm-tooling/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Build and pack the SDK
+          mkdir "$RUNNER_TEMP/packed"
+      - name: Fetch the published SDK for tooling tests
+        if: inputs.scope == 'tooling'
         run: |
-          mkdir "$RUNNER_TEMP/candidate"
+          mkdir "$RUNNER_TEMP/published-sdk"
+          cd "$RUNNER_TEMP/published-sdk"
+          # npm pack name@version downloads the public tarball. Check the previously verified bytes.
+          # https://docs.npmjs.com/cli/v10/commands/npm-pack/#description
+          npm pack @agent-data/sdk@0.3.0 --registry=https://registry.npmjs.org/ --ignore-scripts >/dev/null 2>&1 || {
+            status=$?
+            echo "Failed to fetch @agent-data/sdk@0.3.0 (exit $status)." >&2
+            exit "$status"
+          }
+          sha256sum -c - <<< 'dc32ed7b6da74c5a3fd28504a2e32a4811724c8ec7ebec4053ef7ee73e7fd653  agent-data-sdk-0.3.0.tgz'
+          printf 'SDK_TARBALL=%s\n' "$PWD/agent-data-sdk-0.3.0.tgz" >> "$GITHUB_ENV"
+      - name: Build and pack the SDK
+        if: inputs.scope == 'sdk' || inputs.scope == 'all'
+        run: |
           npm ci --prefix components/sdk --ignore-scripts --no-audit --no-fund
           npm run generate --prefix components/sdk
           git diff --exit-code -- components/sdk/src/generated
           npm run build --prefix components/sdk
           cd components/sdk
-          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/candidate/sdk-pack.json"
+          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/packed" > "$RUNNER_TEMP/packed/sdk-pack.json"
+          printf 'SDK_TARBALL=%s\n' "$RUNNER_TEMP"/packed/agent-data-sdk-*.tgz >> "$GITHUB_ENV"
       - name: Check the installed SDK archive
+        if: inputs.scope == 'sdk' || inputs.scope == 'all'
         run: |
           mkdir "$RUNNER_TEMP/sdk-consumer"
           cd "$RUNNER_TEMP/sdk-consumer"
           printf '%s\n' '{"private":true,"type":"module"}' > package.json
-          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/candidate/agent-data-sdk-*.tgz
+          npm install --ignore-scripts --no-audit --no-fund "$SDK_TARBALL"
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import { createRequire } from 'node:module';
@@ -80,7 +121,7 @@ jobs:
           node "$GITHUB_WORKSPACE/components/sdk/node_modules/typescript/bin/tsc" --noEmit --strict --module NodeNext --target ES2022 entry.mts
           npm test --prefix "$GITHUB_WORKSPACE/components/sdk"
       - name: Download and pack the five native distributions
-        if: inputs.scope == 'all'
+        if: inputs.scope == 'tooling' || inputs.scope == 'all'
         run: |
           mkdir "$RUNNER_TEMP/oasdiff-archives"
           for target in darwin linux-x64 linux-arm64 win32-x64 win32-arm64; do
@@ -89,31 +130,61 @@ jobs:
             url=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1])).url' "$metadata")
             curl --fail --location --silent --show-error "$url" --output "$RUNNER_TEMP/oasdiff-archives/$archive"
             # The existing packer verifies the pinned upstream digest before extraction.
-            node components/sdk-codegen/scripts/pack-native.mjs --archives "$RUNNER_TEMP/oasdiff-archives" --output "$RUNNER_TEMP/candidate" --target "$target" > "$RUNNER_TEMP/candidate/native-$target-pack.json"
+            node components/sdk-codegen/scripts/pack-native.mjs --archives "$RUNNER_TEMP/oasdiff-archives" --output "$RUNNER_TEMP/packed" --target "$target" > "$RUNNER_TEMP/packed/native-$target-pack.json"
           done
       - name: Pack and check the installed codegen archive
-        if: inputs.scope == 'all'
+        if: inputs.scope == 'tooling' || inputs.scope == 'all'
         run: |
           npm ci --prefix components/sdk-codegen --ignore-scripts --omit=optional --no-audit --no-fund
           cd components/sdk-codegen
-          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/candidate/codegen-pack.json"
+          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/packed" > "$RUNNER_TEMP/packed/codegen-pack.json"
           mkdir "$RUNNER_TEMP/codegen-consumer"
           cd "$RUNNER_TEMP/codegen-consumer"
           printf '%s\n' '{"private":true,"type":"module"}' > package.json
-          npm install --ignore-scripts --omit=optional --no-audit --no-fund "$RUNNER_TEMP"/candidate/agent-data-sdk-*.tgz "$RUNNER_TEMP"/candidate/agent-data-codegen-*.tgz "$RUNNER_TEMP"/candidate/agent-data-oasdiff-linux-x64-*.tgz
+          npm install --ignore-scripts --omit=optional --no-audit --no-fund "$SDK_TARBALL" "$RUNNER_TEMP"/packed/agent-data-codegen-*.tgz "$RUNNER_TEMP"/packed/agent-data-oasdiff-linux-x64-*.tgz
           ./node_modules/.bin/agent-data-codegen --help
-          sdk_archives=("$RUNNER_TEMP"/candidate/agent-data-sdk-*.tgz)
-          native_archives=("$RUNNER_TEMP"/candidate/agent-data-oasdiff-linux-x64-*.tgz)
-          codegen_archives=("$RUNNER_TEMP"/candidate/agent-data-codegen-*.tgz)
+          native_archives=("$RUNNER_TEMP"/packed/agent-data-oasdiff-linux-x64-*.tgz)
+          codegen_archives=("$RUNNER_TEMP"/packed/agent-data-codegen-*.tgz)
           CODEGEN_TARBALL=${codegen_archives[0]}
-          SDK_TARBALL=${sdk_archives[0]}
           CODEGEN_NATIVE_TARBALL=${native_archives[0]}
-          export SDK_TARBALL CODEGEN_NATIVE_TARBALL CODEGEN_TARBALL
+          export CODEGEN_NATIVE_TARBALL CODEGEN_TARBALL
           npm test --prefix "$GITHUB_WORKSPACE/components/sdk-codegen"
       - name: Record candidate identity and contents
         env:
           CANDIDATE_SCOPE: ${{ inputs.scope }}
+          LC_ALL: C
         run: |
+          # Native packing also writes diagnostic logs with runner paths. Upload only archives and receipts.
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { RUNNER_TEMP: temp, CANDIDATE_SCOPE: scope } = process.env;
+          const packed = temp + '/packed';
+          const candidate = temp + '/candidate';
+          const expected = new Map();
+          function include(name, version, receipt) {
+            expected.set(`agent-data-${name}-${version}.tgz`, receipt + '-pack.json');
+          }
+          if (scope === 'sdk' || scope === 'all')
+            include('sdk', require('./components/sdk/package.json').version, 'sdk');
+          if (scope === 'tooling' || scope === 'all') {
+            const codegen = require('./components/sdk-codegen/package.json');
+            include('codegen', codegen.version, 'codegen');
+            for (const target of ['darwin', 'linux-x64', 'linux-arm64', 'win32-x64', 'win32-arm64']) {
+              const name = 'oasdiff-' + target;
+              include(name, codegen.optionalDependencies['@agent-data/' + name], 'native-' + target);
+            }
+          }
+          const archives = fs.readdirSync(packed, { withFileTypes: true }).filter(f => f.name.endsWith('.tgz'));
+          if (!expected.size || archives.length !== expected.size || archives.some(f => !f.isFile() || !expected.has(f.name)))
+            throw Error('Archive set does not match the preparation scope and package versions.');
+          fs.mkdirSync(candidate);
+          for (const [file, receipt] of expected) {
+            const info = JSON.parse(fs.readFileSync(packed + '/' + receipt));
+            if (info.length !== 1 || info[0].filename !== file) throw Error('Unexpected archive in ' + receipt);
+            fs.copyFileSync(packed + '/' + file, candidate + '/' + file);
+            fs.copyFileSync(packed + '/' + receipt, candidate + '/' + receipt);
+          }
+          NODE
           git rev-parse HEAD > "$RUNNER_TEMP/candidate/source-commit.txt"
           printf '%s\n' "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/candidate/source-repository.txt"
           printf '%s\n' "$CANDIDATE_SCOPE" > "$RUNNER_TEMP/candidate/scope.txt"
@@ -128,7 +199,8 @@ jobs:
           done
           sha256sum ./*.tgz > SHA256SUMS
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - id: candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-candidate
           path: ${{ runner.temp }}/candidate/
@@ -136,156 +208,194 @@ jobs:
           compression-level: 0
 
   stage:
-    if: inputs.operation == 'stage'
+    if: inputs.operation == 'stage' && (inputs.scope != 'tooling' || inputs.stage_group == 'sdk')
     runs-on: ubuntu-24.04
-    permissions:
+    permissions: &stage-permissions
       contents: read
       actions: read
       id-token: write
-    concurrency:
+    concurrency: &stage-concurrency
       group: npm-sdk-stage
       cancel-in-progress: false
-    env:
+    env: &stage-inputs
+      OPERATION: ${{ inputs.operation }}
       CANDIDATE_SCOPE: ${{ inputs.scope }}
+      STAGE_GROUP: ${{ inputs.stage_group }}
       CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
       CANDIDATE_RUN_ATTEMPT: ${{ inputs.candidate_run_attempt }}
       CANDIDATE_ARTIFACT_ID: ${{ inputs.candidate_artifact_id }}
       SDK_SHA256: ${{ inputs.sdk_sha256 }}
+      ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+      TOOLING_SHA256: ${{ inputs.tooling_sha256 }}
+      RECOVERY_TARGETS: ${{ inputs.recovery_targets }}
+      VERIFICATION_RUN_ID: ${{ inputs.verification_run_id }}
+      VERIFICATION_RUN_ATTEMPT: ${{ inputs.verification_run_attempt }}
     steps:
+      - &stage-checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.23.4'
           package-manager-cache: false
-      - name: Require the selected preparation
+      - &stage-preflight
+        name: Require the reviewed preparation and applicable platform checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/stage.mjs preflight
+      - &stage-download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ inputs.candidate_artifact_id }}
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run_id }}
+      - &stage-verify
+        name: Check the complete candidate and isolate selected archives
+        run: node .github/scripts/stage.mjs verify
+      - &stage-install
+        name: Use an isolated release CLI
         run: |
-          node <<'NODE'
-          const env = process.env;
-          if (env.GITHUB_REF !== 'refs/heads/main' || env.CANDIDATE_SCOPE !== 'sdk')
-            throw Error('Stage only the SDK from main.');
-          // download-artifact accepts comma lists and parses IDs as JavaScript numbers.
-          for (const key of ['CANDIDATE_RUN_ID', 'CANDIDATE_RUN_ATTEMPT', 'CANDIDATE_ARTIFACT_ID']) {
-            if (!/^[1-9]\d*$/.test(env[key]) || !Number.isSafeInteger(Number(env[key])))
-              throw Error(key + ' must be one positive integer.');
-          }
-          if (!/^[a-f0-9]{64}$/.test(env.SDK_SHA256)) throw Error('Supply the reviewed SDK SHA-256.');
-          NODE
-      - name: Use an isolated release CLI
-        run: |
+          cd "$RUNNER_TEMP"
           npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund \
             --logs-max=0 npm@11.21.3 >/dev/null 2>&1 || {
               status=$?
               echo "Failed to install npm 11.21.3 (exit $status)." >&2
               exit "$status"
             }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          # Check the CLI used by stage.mjs before the submission step receives a credential.
+          # https://docs.npmjs.com/cli/v11/using-npm/config/#version
+          cli="$RUNNER_TEMP/npm-tooling/node_modules/npm/bin/npm-cli.js"
+          if ! version=$(node "$cli" --version 2>/dev/null); then
+            echo "Cannot run npm 11.21.3. Stopped before submission." >&2
+            exit 1
+          fi
+          if [[ "$version" != 11.21.3 ]]; then
+            echo "Expected npm 11.21.3. Stopped before submission." >&2
+            exit 1
+          fi
+      - name: Submit verified packages for maintainer approval
+        run: node .github/scripts/stage.mjs submit
+
+  # Temporary first publication only. Restrict both environments to main.
+  # Reuse the checked steps without attaching either environment to SDK releases.
+  # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
+  first-tooling-stage:
+    if: inputs.operation == 'stage' && inputs.scope == 'tooling' && (inputs.stage_group == 'native' || inputs.stage_group == 'codegen')
+    runs-on: ubuntu-24.04
+    environment:
+      name: npm-${{ inputs.stage_group }}-first-stage
+      deployment: false
+    permissions: *stage-permissions
+    concurrency: *stage-concurrency
+    env: *stage-inputs
+    steps:
+      - *stage-checkout
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          artifact-ids: ${{ inputs.candidate_artifact_id }}
+          node-version: '22.23.4'
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org/
+      - *stage-preflight
+      - *stage-download
+      - *stage-verify
+      - *stage-install
+      - name: Submit the reviewed native packages for approval
+        if: inputs.stage_group == 'native'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_NATIVE_FIRST_STAGE_TOKEN }}
+        run: &stage-with-token |
+          : "${NODE_AUTH_TOKEN:?Missing staging token.}"
+          node .github/scripts/stage.mjs submit
+      - name: Submit the reviewed codegen archive for approval
+        if: inputs.stage_group == 'codegen'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_CODEGEN_FIRST_STAGE_TOKEN }}
+        run: *stage-with-token
+
+  verify:
+    name: ${{ inputs.operation == 'prepare' && 'verify' || inputs.operation }} (${{ matrix.os }}-${{ matrix.arch }})${{ inputs.operation == 'verify-public' && format(' · {0}', inputs.candidate_artifact_id) || '' }}
+    needs: prepare
+    # Both later dispatches skip prepare. Keep cancellation effective.
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#always
+    if: >-
+      ${{ !cancelled() &&
+          ((inputs.operation == 'prepare' && inputs.scope == 'tooling' && needs.prepare.result == 'success') ||
+           inputs.operation == 'verify-public' || inputs.operation == 'verify-release') }}
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: darwin, arch: x64, runner: macos-15-intel}
+          - {os: darwin, arch: arm64, runner: macos-15}
+          - {os: linux, arch: x64, runner: ubuntu-24.04}
+          - {os: linux, arch: arm64, runner: ubuntu-24.04-arm}
+          - {os: win32, arch: x64, runner: windows-2025}
+          - {os: win32, arch: arm64, runner: windows-11-arm}
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.os }}-${{ matrix.arch }}
+      OPERATION: ${{ inputs.operation }}
+      CANDIDATE_SCOPE: ${{ inputs.scope }}
+      CANDIDATE_RUN_ID: ${{ inputs.operation == 'prepare' && github.run_id || inputs.candidate_run_id }}
+      CANDIDATE_RUN_ATTEMPT: ${{ inputs.candidate_run_attempt }}
+      CANDIDATE_ARTIFACT_ID: ${{ inputs.operation == 'verify-public' && inputs.candidate_artifact_id || needs.prepare.outputs.artifact_id }}
+      ARTIFACT_SHA256: ${{ inputs.operation == 'verify-public' && inputs.artifact_sha256 || needs.prepare.outputs.artifact_digest }}
+      TOOLING_SHA256: ${{ inputs.tooling_sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.23.4'
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+      - name: Create an isolated consumer on the selected architecture
+        run: node .github/scripts/verify-tooling.mjs init
+      - name: Match the approved preparation before using public helpers
+        if: inputs.operation == 'verify-public'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_SHA256: ${{ inputs.sdk_sha256 }}
+          RECOVERY_TARGETS: ${{ inputs.recovery_targets }}
+          VERIFICATION_RUN_ID: ${{ inputs.verification_run_id }}
+          VERIFICATION_RUN_ATTEMPT: ${{ inputs.verification_run_attempt }}
+        run: node .github/scripts/stage.mjs preflight
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.operation != 'verify-release'
+        with:
+          artifact-ids: ${{ env.CANDIDATE_ARTIFACT_ID }}
           path: ${{ runner.temp }}/candidate
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.candidate_run_id }}
-      - name: Verify source identity and approved archive bytes
-        id: verify
-        run: |
-          cd "$RUNNER_TEMP/candidate"
-          node <<'NODE'
-          const fs = require('node:fs');
-          const { hash } = require('node:crypto');
-          const { spawnSync } = require('node:child_process');
-          const env = process.env;
-          const receipt = (file, expected) => {
-            if (fs.readFileSync(file, 'utf8') !== expected + '\n') throw Error('Mismatch in ' + file);
-          };
-          receipt('source-commit.txt', env.GITHUB_SHA);
-          receipt('source-repository.txt', env.GITHUB_REPOSITORY);
-          receipt('scope.txt', 'sdk');
-          receipt('preparation-run.txt', `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.CANDIDATE_RUN_ID}`);
-          receipt('preparation-attempt.txt', env.CANDIDATE_RUN_ATTEMPT);
-
-          const files = fs.readdirSync('.', { withFileTypes: true });
-          const archives = files.filter(f => f.name.endsWith('.tgz'));
-          if (!files.every(f => f.isFile()) || archives.length !== 1)
-            throw Error('Expected a single SDK archive with its receipts.');
-          const file = archives[0].name;
-          const bytes = fs.readFileSync(file);
-          if (hash('sha256', bytes) !== env.SDK_SHA256) throw Error('SDK SHA-256 mismatch.');
-          const manifest = spawnSync('tar', ['-xOzf', file, 'package/package.json']);
-          if (manifest.status !== 0) throw Error('Cannot read packed manifest.');
-          let pkg, pack;
-          try {
-            pkg = JSON.parse(manifest.stdout);
-            pack = JSON.parse(fs.readFileSync('sdk-pack.json'))?.[0];
-          } catch (error) {
-            if (!(error instanceof SyntaxError)) throw error;
-            throw Error('Invalid SDK manifest or npm pack JSON.');
-          }
-          if (pkg.name !== '@agent-data/sdk' || pkg.name !== pack.name || pkg.version !== pack.version ||
-              !/^[0-9A-Za-z.+-]+$/.test(pkg.version) || file !== `agent-data-sdk-${pkg.version}.tgz` ||
-              pkg.publishConfig?.access !== 'public' || pkg.repository?.url !== `git+${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}.git`)
-            throw Error('Packed SDK identity, access or repository mismatch.');
-          fs.mkdirSync('../stage');
-          fs.writeFileSync('../stage/' + file, bytes);
-          fs.appendFileSync(env.GITHUB_OUTPUT, 'version=' + pkg.version + '\n');
-          NODE
-      - name: Submit the verified SDK for maintainer approval
+          run-id: ${{ env.CANDIDATE_RUN_ID }}
+          digest-mismatch: error
+      - name: Verify the reviewed codegen and helper archives
+        if: inputs.operation == 'verify-public'
+        run: node .github/scripts/stage.mjs verify
+      - name: Install through npm and check the package launcher
+        shell: bash
+        working-directory: ${{ runner.temp }}/consumer
         env:
-          SDK_VERSION: ${{ steps.verify.outputs.version }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/consumer.npmrc
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
         run: |
-          cd "$RUNNER_TEMP/stage"
-          node --input-type=module <<'NODE'
-          import { spawn } from 'node:child_process';
-          import { hash } from 'node:crypto';
-          import { once } from 'node:events';
-          import { appendFileSync, readFileSync } from 'node:fs';
-          import { text } from 'node:stream/consumers';
-
-          const env = process.env;
-          const file = `./agent-data-sdk-${env.SDK_VERSION}.tgz`;
-          const bytes = readFileSync(file);
-          const shasum = hash('sha1', bytes);
-          const integrity = 'sha512-' + hash('sha512', bytes, 'base64');
-          if (hash('sha256', bytes) !== env.SDK_SHA256) throw Error('Isolated SDK SHA-256 mismatch.');
-
-          // npm signs before the stage request. Keep the log reference even if submission fails.
-          // Capture both streams privately. Error bodies and notices may contain credentials.
-          const child = spawn(process.execPath, [
-            env.RUNNER_TEMP + '/npm-tooling/node_modules/npm/bin/npm-cli.js',
-            'stage', 'publish', file, '--registry=https://registry.npmjs.org/', '--access=public',
-            '--tag=latest', '--provenance', '--ignore-scripts', '--fetch-retries=0', '--json',
-            '--logs-max=0', '--no-update-notifier', '--no-color', '--loglevel=notice',
-          ], { stdio: ['ignore', 'pipe', 'pipe'] });
-          const [[exit, signal], out, err] = await Promise.all([once(child, 'close'), text(child.stdout), text(child.stderr)]);
-
-          let response, failure;
-          try {
-            response = JSON.parse(out);
-          } catch (error) {
-            if (!(error instanceof SyntaxError)) throw error;
-            failure = 'Invalid npm JSON response.';
-          }
-          const pkg = response?.['@agent-data/sdk'];
-          const code = response?.error?.code;
-          const known = ['E401', 'E403', 'E404', 'EOTP', 'ENEEDAUTH', 'EPUBLISHCONFLICT', 'ENOTCACHED', 'EUSAGE'];
-          const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-          const id = typeof pkg?.stageId === 'string' && uuid.test(pkg.stageId) ? pkg.stageId : undefined;
-          const log = err.match(/https:\/\/search\.sigstore\.dev\/\?logIndex=\d+(?=\s|$)/)?.[0];
-          if (exit !== 0 || response?.error)
-            failure ??= known.includes(code) ? `npm failed (${code}).` : 'npm failed.';
-          else if (!id || pkg.name !== '@agent-data/sdk' || pkg.version !== env.SDK_VERSION ||
-                   pkg.shasum !== shasum || pkg.integrity !== integrity)
-            failure ??= 'Missing or mismatched npm stage receipt.';
-          else if (!log) failure = 'Missing signing reference.';
-
-          appendFileSync(env.GITHUB_STEP_SUMMARY, [
-            `### @agent-data/sdk@${env.SDK_VERSION} · public · latest`,
-            `- Commit ${env.GITHUB_SHA}`,
-            `- Preparation ${env.CANDIDATE_RUN_ID}, attempt ${env.CANDIDATE_RUN_ATTEMPT}, artifact ${env.CANDIDATE_ARTIFACT_ID}`,
-            `- Staging ${env.GITHUB_RUN_ID}, attempt ${env.GITHUB_RUN_ATTEMPT}`,
-            `- SHA-256 ${env.SDK_SHA256}`, `- SHA-1 ${shasum}`, `- Integrity ${integrity}`,
-            `- Stage ID ${id ?? 'unconfirmed'}`, `- Signing record ${log ?? 'unconfirmed'}`,
-            `- npm exit ${exit ?? signal}. ${failure ?? 'Submitted for review.'}`, '',
-          ].join('\n'));
-          if (failure) {
-            console.error(failure, 'Reconcile npm and the signing log before any retry.');
-            process.exitCode = exit || 1;
-          }
-          NODE
+          # https://nodejs.org/en/download/archive/v22.23.4 bundles npm 10.9.9.
+          echo "npm $(npm --version)"
+          test "$(npm --version)" = 10.9.9
+          if [[ "$OPERATION" == verify-release ]]; then
+            npm install --no-audit --no-fund
+            npm run help
+            node "$GITHUB_WORKSPACE/.github/scripts/verify-tooling.mjs" inspect
+            npm ci --no-audit --no-fund
+          else
+            npm install --package-lock-only --include=optional --ignore-scripts --no-audit --no-fund
+            npm ci --include=optional --ignore-scripts --no-audit --no-fund
+          fi
+          npm run help
+      - name: Regenerate LinkedIn and adopt the reviewed Job Postings changes
+        run: node .github/scripts/verify-tooling.mjs journey
