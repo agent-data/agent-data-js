@@ -16,16 +16,17 @@ Keep credentials, private inputs, and generation records out of commits, CI arti
 
 The tool supplies `input` and `output.path`. The `defineConfig` helper accepts an object, an array, or a synchronous or asynchronous function that returns either.
 
-TypeScript checks these source client settings.
+TypeScript checks these settings in the generation module. For each plugin object in the `plugins` array, set `name` to the plugin ID.
 
-| Setting | How to use it |
+| Where to set it | What to set |
 | --- | --- |
-| TypeScript output | Use `@hey-api/typescript`. Set `output.importFileExtension` to `'.js'` for JavaScript imports. |
-| Fetch errors | Use `throwOnError: true` to match the SDK’s default for bound clients. |
-| SDK parameters | Set `paramsStructure` to `'flat'` or `'grouped'`. |
-| Class name | Set `operations.strategy` to `'single'`. Set `operations.containerName` to a string or a `(name: string) => string` function. |
+| Top-level `output` object | Set `importFileExtension` to `'.js'` for JavaScript imports. |
+| `plugins` array | Add the string `'@hey-api/typescript'` to generate TypeScript types. |
+| `@hey-api/client-fetch` object in `plugins` | Set `throwOnError: true` to match the SDK’s default for bound clients. |
+| `@hey-api/sdk` object in `plugins` | Set `paramsStructure` to `'flat'` or `'grouped'`. |
+| Same `@hey-api/sdk` object | Set `operations.strategy` to `'single'`. Set `operations.containerName` to a string or a `(name: string) => string` function. |
 
-Keep the generated class name identical to `exportName` in the source settings.
+Match the generated class name to the source’s `exportName` in `agent-data.sources.json`.
 
 ## Test an update
 
