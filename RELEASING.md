@@ -121,7 +121,11 @@ Local builds do not produce npm provenance. Use the registry package for public 
 
 ## Configure staging authority
 
-Use npm’s [trusted publishing](https://docs.npmjs.com/trusted-publishers/#for-github-actions) with OpenID Connect (OIDC) when the SDK has a matching stage-only grant. Check all [publisher settings](#configure-future-sdk-releases) in npm. Use the workflow without a stored npm token.
+Use npm’s [trusted publishing](https://docs.npmjs.com/trusted-publishers/#for-github-actions) with OpenID Connect (OIDC) when the SDK has a matching stage-only grant. Check all [publisher settings](#configure-future-sdk-releases) in npm.
+
+For OIDC, restore the workflow without a stored npm token if `main` still uses `npm-sdk-first-stage`. The temporary job stops before npm can try OIDC if the secret is missing.
+
+Review the OIDC-only workflow on `main`. [Prepare a fresh SDK archive](#prepare-and-inspect-archives) from that commit.
 
 ### First release without a trusted publisher
 
@@ -218,9 +222,22 @@ npm audit signatures --json --include-attestations
 1. Check that `latest` resolves to `0.3.0`. Match `dist.integrity`, `dist.shasum`, the lockfile, and installed files against the reviewed package.
 2. Run `npm pack @agent-data/sdk@0.3.0 --json` in a separate empty directory. Compare the registry tarball byte for byte with the reviewed archive.
 3. Check the [signatures and provenance](#check-signatures-and-provenance).
-4. Repeat the import, declaration, README, and [saved-response checks](test/fixtures/README.md) against the installed SDK. Get separate approval before paid requests.
+4. [Test the installed SDK](#test-the-installed-sdk) in the application that installed the registry package.
 
 Stop on any discrepancy. Publish a new version for changes to the released package. Publish only guides and release notes for verified, installable versions.
+
+### Test the installed SDK
+
+Run these checks in the clean application. The SDK’s `npm test` repacks the checkout. Get separate approval before paid requests.
+
+1. Save the workflow’s [import check](.github/workflows/release.yml#L70-L77) as `imports.mjs`. Run `node imports.mjs`. The `import` and `require()` exports must match by identity.
+2. Save the [SDK README example](components/sdk/README.md#search-the-catalog) as `search.mts`. Stop before setting an API key or running `node search.mjs`.
+3. Copy [`jobs-types.mts`](components/sdk/test/jobs-types.mts) into the application. The [local build](#build-the-sdk-locally) provides TypeScript `5.9.3` at `components/sdk/node_modules/.bin/tsc`. Check both files with [strict `NodeNext` settings](COMPATIBILITY.md#typescript) and `tsc --noEmit`.
+4. Copy `cancelled-public-response.json` and `expired-queue-public-response.json` from the [jobs captures](components/sdk/test/fixtures/jobs-lifecycle/README.md) into `./fixtures/jobs-lifecycle/`.
+5. Copy only the [wait test](components/sdk/test/jobs-consumer.test.mjs#L44-L63) into `replay.test.mjs`. Include the imports for `assert`, `readFile`, and `test`. Import `AgentData` from `@agent-data/sdk`.
+6. Run `node --test replay.test.mjs`. Expect two local reads per capture and no network requests.
+
+For each search, `getSearch` returns HTTP `200` and the recorded body. `waitForSearch` rejects with an `AgentDataError` of kind `operation` and the same search ID and body.
 
 ### Check signatures and provenance
 

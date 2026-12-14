@@ -276,7 +276,7 @@ jobs:
           const id = typeof pkg?.stageId === 'string' && uuid.test(pkg.stageId) ? pkg.stageId : undefined;
           const log = err.match(/https:\/\/search\.sigstore\.dev\/\?logIndex=\d+(?=\s|$)/)?.[0];
           if (exit !== 0 || response?.error)
-            failure = known.includes(code) ? `npm failed (${code}).` : 'npm failed.';
+            failure ??= known.includes(code) ? `npm failed (${code}).` : 'npm failed.';
           else if (!id || pkg.name !== '@agent-data/sdk' || pkg.version !== env.SDK_VERSION ||
                    pkg.shasum !== shasum || pkg.integrity !== integrity)
             failure ??= 'Missing or mismatched npm stage receipt.';
