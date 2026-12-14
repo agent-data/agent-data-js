@@ -1,7 +1,7 @@
 name: Prepare or stage SDK packages
 
 # Intended for the standalone agent-data/agent-data-js repository.
-# Contracts and first-name bootstrap: RELEASING.md.
+# See RELEASING.md for stage-only access and release checks.
 on:
   workflow_dispatch:
     inputs:
@@ -12,15 +12,23 @@ on:
         default: prepare
         required: true
       scope:
-        description: Preparation scope (ignored when staging)
+        description: Prepare sdk or all. Staging accepts sdk only.
         type: choice
         options: [sdk, all]
         default: sdk
         required: true
       candidate_run_id:
-        description: Required for stage; run ID containing sdk-candidate
+        description: Preparation run ID (required for stage)
         type: string
-        required: false
+      candidate_run_attempt:
+        description: Preparation attempt number (required for stage)
+        type: string
+      candidate_artifact_id:
+        description: Reviewed sdk-candidate artifact ID (required for stage)
+        type: string
+      sdk_sha256:
+        description: Independently reviewed SDK tarball SHA-256 in lowercase hex (required for stage)
+        type: string
 
 permissions:
   contents: read
@@ -112,6 +120,7 @@ jobs:
           node --version > "$RUNNER_TEMP/candidate/node-version.txt"
           npm --version > "$RUNNER_TEMP/candidate/npm-version.txt"
           printf '%s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/candidate/preparation-run.txt"
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/candidate/preparation-attempt.txt"
           cd "$RUNNER_TEMP/candidate"
           for archive in *.tgz; do
             tar -tzf "$archive" > "$archive.files.txt"
@@ -119,7 +128,7 @@ jobs:
           done
           sha256sum ./*.tgz > SHA256SUMS
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-candidate
           path: ${{ runner.temp }}/candidate/
@@ -128,6 +137,10 @@ jobs:
 
   stage:
     if: inputs.operation == 'stage'
+    # Temporary first release only. Restrict this environment to main before adding its secret.
+    environment:
+      name: npm-sdk-first-stage
+      deployment: false
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -136,48 +149,150 @@ jobs:
     concurrency:
       group: npm-sdk-stage
       cancel-in-progress: false
+    env:
+      CANDIDATE_SCOPE: ${{ inputs.scope }}
+      CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+      CANDIDATE_RUN_ATTEMPT: ${{ inputs.candidate_run_attempt }}
+      CANDIDATE_ARTIFACT_ID: ${{ inputs.candidate_artifact_id }}
+      SDK_SHA256: ${{ inputs.sdk_sha256 }}
     steps:
-      - name: Require the selected preparation
-        env:
-          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
-        run: |
-          test -n "$CANDIDATE_RUN_ID" || { echo 'candidate_run_id is required for stage.' >&2; exit 1; }
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.23.4'
           package-manager-cache: false
+          registry-url: https://registry.npmjs.org/
+      - name: Require the selected preparation
+        run: |
+          node <<'NODE'
+          const env = process.env;
+          if (env.GITHUB_REF !== 'refs/heads/main' || env.CANDIDATE_SCOPE !== 'sdk')
+            throw Error('Stage only the SDK from main.');
+          // download-artifact accepts comma lists and parses IDs as JavaScript numbers.
+          for (const key of ['CANDIDATE_RUN_ID', 'CANDIDATE_RUN_ATTEMPT', 'CANDIDATE_ARTIFACT_ID']) {
+            if (!/^[1-9]\d*$/.test(env[key]) || !Number.isSafeInteger(Number(env[key])))
+              throw Error(key + ' must be one positive integer.');
+          }
+          if (!/^[a-f0-9]{64}$/.test(env.SDK_SHA256)) throw Error('Supply the reviewed SDK SHA-256.');
+          NODE
       - name: Use an isolated release CLI
         run: |
-          npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund npm@11.21.3
-          echo "$RUNNER_TEMP/npm-tooling/node_modules/.bin" >> "$GITHUB_PATH"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+          npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund \
+            --logs-max=0 npm@11.21.3 >/dev/null 2>&1 || {
+              status=$?
+              echo "Failed to install npm 11.21.3 (exit $status)." >&2
+              exit "$status"
+            }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: sdk-candidate
+          artifact-ids: ${{ inputs.candidate_artifact_id }}
           path: ${{ runner.temp }}/candidate
           github-token: ${{ github.token }}
           run-id: ${{ inputs.candidate_run_id }}
       - name: Verify source identity and approved archive bytes
+        id: verify
         run: |
           cd "$RUNNER_TEMP/candidate"
-          test "$(cat source-commit.txt)" = "$GITHUB_SHA" || { echo 'Dispatch stage at the exact preparation commit.' >&2; exit 1; }
-          test "$(cat source-repository.txt)" = "$GITHUB_REPOSITORY" || { echo 'Candidate repository differs from this workflow.' >&2; exit 1; }
-          sha256sum --check SHA256SUMS
-      - name: Stage the retained archives with npm OIDC
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { hash } = require('node:crypto');
+          const { spawnSync } = require('node:child_process');
+          const env = process.env;
+          const receipt = (file, expected) => {
+            if (fs.readFileSync(file, 'utf8') !== expected + '\n') throw Error('Mismatch in ' + file);
+          };
+          receipt('source-commit.txt', env.GITHUB_SHA);
+          receipt('source-repository.txt', env.GITHUB_REPOSITORY);
+          receipt('scope.txt', 'sdk');
+          receipt('preparation-run.txt', `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.CANDIDATE_RUN_ID}`);
+          receipt('preparation-attempt.txt', env.CANDIDATE_RUN_ATTEMPT);
+
+          const files = fs.readdirSync('.', { withFileTypes: true });
+          const archives = files.filter(f => f.name.endsWith('.tgz'));
+          if (!files.every(f => f.isFile()) || archives.length !== 1)
+            throw Error('Expected a single SDK archive with its receipts.');
+          const file = archives[0].name;
+          const bytes = fs.readFileSync(file);
+          if (hash('sha256', bytes) !== env.SDK_SHA256) throw Error('SDK SHA-256 mismatch.');
+          const manifest = spawnSync('tar', ['-xOzf', file, 'package/package.json']);
+          if (manifest.status !== 0) throw Error('Cannot read packed manifest.');
+          let pkg, pack;
+          try {
+            pkg = JSON.parse(manifest.stdout);
+            pack = JSON.parse(fs.readFileSync('sdk-pack.json'))?.[0];
+          } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            throw Error('Invalid SDK manifest or npm pack JSON.');
+          }
+          if (pkg.name !== '@agent-data/sdk' || pkg.name !== pack.name || pkg.version !== pack.version ||
+              !/^[0-9A-Za-z.+-]+$/.test(pkg.version) || file !== `agent-data-sdk-${pkg.version}.tgz` ||
+              pkg.publishConfig?.access !== 'public' || pkg.repository?.url !== `git+${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}.git`)
+            throw Error('Packed SDK identity, access or repository mismatch.');
+          fs.mkdirSync('../stage');
+          fs.writeFileSync('../stage/' + file, bytes);
+          fs.appendFileSync(env.GITHUB_OUTPUT, 'version=' + pkg.version + '\n');
+          NODE
+      - name: Submit the verified SDK for maintainer approval
+        env:
+          SDK_VERSION: ${{ steps.verify.outputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_SDK_FIRST_STAGE_TOKEN }}
         run: |
-          mkdir "$RUNNER_TEMP/stage-results"
-          cd "$RUNNER_TEMP/candidate"
-          # Staging creates pending versions. Only a maintainer can approve them.
-          # SDK/native approval and verification must precede codegen approval.
-          shopt -s nullglob
-          archives=(agent-data-sdk-*.tgz agent-data-oasdiff-*.tgz agent-data-codegen-*.tgz)
-          test "${#archives[@]}" -gt 0
-          for archive in "${archives[@]}"; do
-            npm stage publish "./$archive" --access public --tag latest --provenance --ignore-scripts --json > "$RUNNER_TEMP/stage-results/$archive.stage.json"
-          done
-      - name: Preserve stage results, including partial success
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: npm-stage-results
-          path: ${{ runner.temp }}/stage-results/
-          if-no-files-found: warn
+          : "${NODE_AUTH_TOKEN:?Missing staging token.}"
+          cd "$RUNNER_TEMP/stage"
+          node --input-type=module <<'NODE'
+          import { spawn } from 'node:child_process';
+          import { hash } from 'node:crypto';
+          import { once } from 'node:events';
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import { text } from 'node:stream/consumers';
+
+          const env = process.env;
+          const file = `./agent-data-sdk-${env.SDK_VERSION}.tgz`;
+          const bytes = readFileSync(file);
+          const shasum = hash('sha1', bytes);
+          const integrity = 'sha512-' + hash('sha512', bytes, 'base64');
+          if (hash('sha256', bytes) !== env.SDK_SHA256) throw Error('Isolated SDK SHA-256 mismatch.');
+
+          // npm signs before the stage request. Keep the log reference even if submission fails.
+          // Capture both streams privately. Error bodies and notices may contain credentials.
+          const child = spawn(process.execPath, [
+            env.RUNNER_TEMP + '/npm-tooling/node_modules/npm/bin/npm-cli.js',
+            'stage', 'publish', file, '--registry=https://registry.npmjs.org/', '--access=public',
+            '--tag=latest', '--provenance', '--ignore-scripts', '--fetch-retries=0', '--json',
+            '--logs-max=0', '--no-update-notifier', '--no-color', '--loglevel=notice',
+          ], { stdio: ['ignore', 'pipe', 'pipe'] });
+          const [[exit, signal], out, err] = await Promise.all([once(child, 'close'), text(child.stdout), text(child.stderr)]);
+
+          let response, failure;
+          try {
+            response = JSON.parse(out);
+          } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            failure = 'Invalid npm JSON response.';
+          }
+          const pkg = response?.['@agent-data/sdk'];
+          const code = response?.error?.code;
+          const known = ['E401', 'E403', 'E404', 'EOTP', 'ENEEDAUTH', 'EPUBLISHCONFLICT', 'ENOTCACHED', 'EUSAGE'];
+          const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+          const id = typeof pkg?.stageId === 'string' && uuid.test(pkg.stageId) ? pkg.stageId : undefined;
+          const log = err.match(/https:\/\/search\.sigstore\.dev\/\?logIndex=\d+(?=\s|$)/)?.[0];
+          if (exit !== 0 || response?.error)
+            failure ??= known.includes(code) ? `npm failed (${code}).` : 'npm failed.';
+          else if (!id || pkg.name !== '@agent-data/sdk' || pkg.version !== env.SDK_VERSION ||
+                   pkg.shasum !== shasum || pkg.integrity !== integrity)
+            failure ??= 'Missing or mismatched npm stage receipt.';
+          else if (!log) failure = 'Missing signing reference.';
+
+          appendFileSync(env.GITHUB_STEP_SUMMARY, [
+            `### @agent-data/sdk@${env.SDK_VERSION} · public · latest`,
+            `- Commit ${env.GITHUB_SHA}`,
+            `- Preparation ${env.CANDIDATE_RUN_ID}, attempt ${env.CANDIDATE_RUN_ATTEMPT}, artifact ${env.CANDIDATE_ARTIFACT_ID}`,
+            `- Staging ${env.GITHUB_RUN_ID}, attempt ${env.GITHUB_RUN_ATTEMPT}`,
+            `- SHA-256 ${env.SDK_SHA256}`, `- SHA-1 ${shasum}`, `- Integrity ${integrity}`,
+            `- Stage ID ${id ?? 'unconfirmed'}`, `- Signing record ${log ?? 'unconfirmed'}`,
+            `- npm exit ${exit ?? signal}. ${failure ?? 'Submitted for review.'}`, '',
+          ].join('\n'));
+          if (failure) {
+            console.error(failure, 'Reconcile npm and the signing log before any retry.');
+            process.exitCode = exit || 1;
+          }
+          NODE

@@ -8,16 +8,18 @@ Use the manual [release workflow](.github/workflows/release.yml) to prepare `@ag
 | Stage | npm holds the candidate for approval. **For a new package, npm immediately publishes a `0.0.0-stage` placeholder.** |
 | Approve | A maintainer approves the release with two-factor authentication (2FA). npm publishes the candidate version. |
 
-Get approval before creating a public placeholder. Once npm publishes a version, you cannot reuse that version number.
+Get approval for the public placeholder and signing record before staging. You cannot reuse a published version.
 
 ## Check release prerequisites
 
-- Check that the package metadata points to `agent-data/agent-data-js` and that the public repository’s default branch contains the workflow.
-- Check who can download the workflow artifacts before starting a run.
-- Check that the release account can publish under `@agent-data` and has 2FA enabled. Check published versions and pending stages.
-- Review the source, package contents, and documentation before publication.
+1. Check that the [SDK manifest](components/sdk/package.json) points to `agent-data/agent-data-js`. Review [the workflow](.github/workflows/release.yml) on public `main`.
+2. Check publish access under `@agent-data`, 2FA, and the public registry (`https://registry.npmjs.org/`). Check for a scope override.
+3. Review versions, tags, pending stages, and all trusted publishers with the package owner. [Choose the staging method](#configure-staging-authority) before preparation.
+4. Resolve any name or version conflict with [npm Support](https://www.npmjs.com/support). A public 404 cannot establish availability.
 
-Before announcing the repository, check [GitHub Issues](https://github.com/agent-data/agent-data-js/issues) and the [private reporting form](https://github.com/agent-data/agent-data-js/security). Check that the security maintainer has access and receives notifications. Adding `SECURITY.md` alone does not enable private reporting.
+Treat workflow summaries, logs, and artifacts as public. Check the source, documentation, and local archive for secrets and personal data before upload.
+
+Before announcing the repository, check [GitHub Issues](https://github.com/agent-data/agent-data-js/issues) and the [private reporting form](https://github.com/agent-data/agent-data-js/security). Check that the security maintainer has access and receives notifications.
 
 ## Use release tooling without changing personal defaults
 
@@ -40,33 +42,38 @@ npm install --prefix "$RELEASE_TOOLS" --ignore-scripts --no-audit --no-fund npm@
 node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" --version
 ```
 
-Check that the CLI reports `11.21.3`. Sign in yourself through this CLI’s interactive flow. Keep tokens, passwords, and one-time codes out of command arguments, chat, and release artifacts.
+Check that the CLI reports `11.21.3`. Use a separate, authenticated maintainer session for stage inspection and approval. Keep the staging token out of chat, inputs, arguments, files, logs, caches, and artifacts.
 
 ## Prepare and inspect archives
 
-In GitHub Actions, select **Prepare or stage SDK packages**. Choose the reviewed branch or tag. Run the workflow with `operation=prepare` and `scope=sdk`.
+1. Select **Prepare or stage SDK packages** in GitHub Actions. Check that `main` points to the reviewed commit. Run it on `main` with `operation=prepare` and `scope=sdk`.
+2. Check the successful [run and attempt](https://docs.github.com/en/rest/actions/workflow-runs#get-a-workflow-run-attempt) against that commit. Review the installed tests, [skips](test/fixtures/README.md#interpret-skipped-checks), and warnings.
+3. Record the [artifact ID, expiry, and digest](https://docs.github.com/en/rest/actions/artifacts#get-an-artifact) for `sdk-candidate` from that attempt.
+4. Download the ZIP by ID before expiry. Compare `shasum -a 256 sdk-candidate.zip` with GitHub’s digest before extraction.
 
-Preparation builds and packs the SDK, checks installed imports and declarations, and runs tests with saved inputs. Review the test results and any skips. Replaying a response only checks how the SDK handles that response.
+Check the extracted files against the run and the [independent build](#build-the-sdk-locally).
 
-Open the `sdk-candidate` artifact and check its contents.
-
-| File | What to check |
+| Files | Expected contents |
 | --- | --- |
-| `agent-data-sdk-0.3.0.tgz` | The only npm archive for this release. Inspect entry points, declarations, licenses, notices, and documentation links. |
-| `sdk-pack.json`, `*.package.json`, `*.files.txt` | Check the package name, version, dependencies, and complete file list. |
-| `SHA256SUMS` | Compare the archive digest with an independent local build. |
-| `source-repository.txt`, `source-commit.txt`, `scope.txt` | Check the repository, commit, and `sdk` scope. |
-| `node-version.txt`, `npm-version.txt`, `preparation-run.txt` | Check the tool versions and preparation run URL. |
+| `preparation-run.txt`, `preparation-attempt.txt` | Run URL and attempt number. [Reruns keep the same run ID](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables). |
+| `source-repository.txt`, `source-commit.txt`, `scope.txt` | `agent-data/agent-data-js`, the reviewed commit, and `sdk`. |
+| `node-version.txt`, `npm-version.txt` | Node.js `22.23.4` and npm `10.9.9`. |
+| `agent-data-sdk-0.3.0.tgz` | One npm archive with public access, matching repository, entry points, declarations, licenses, notices, and README. |
+| `sdk-pack.json`, `*.package.json`, `*.files.txt` | Matching name, version, dependencies, file list, sizes, and integrity. |
 
-Download the preparation artifact before it expires. Check the archive hash from the downloaded directory.
+Run these checks inside the extracted directory. The included `SHA256SUMS` alone cannot establish which bytes you reviewed.
 
 ```sh
 shasum -a 256 --check SHA256SUMS
+shasum -a 256 agent-data-sdk-0.3.0.tgz
+shasum -a 512 agent-data-sdk-0.3.0.tgz
 ```
 
-GitHub’s artifact digest identifies the uploaded bundle. `SHA256SUMS` identifies the npm archive. Compare its hash with the independent local build.
+Compare the tarball byte for byte with the independent build. If hashes differ, inspect file modes with `tar -tvzf agent-data-sdk-0.3.0.tgz` on each archive. Resolve every difference before staging.
 
-Record the source commit, preparation run ID and attempt, artifact ID, and both digests. Resolve any differences before staging.
+Check the extracted files for secrets and personal data. Install the tarball in a clean application outside the checkout. Check the lockfile, installed files, and [supported imports and compiler settings](COMPATIBILITY.md).
+
+Review the exact archive before authorizing staging.
 
 ## Build the SDK locally
 
@@ -114,54 +121,63 @@ Local builds do not produce npm provenance. Use the registry package for public 
 
 ## Configure staging authority
 
-Trusted publishing lets GitHub Actions prove its identity to npm without a stored publishing token. The workflow can request staging. A maintainer approves the release separately.
+Use npm’s [trusted publishing](https://docs.npmjs.com/trusted-publishers/#for-github-actions) with OpenID Connect (OIDC) when the SDK has a matching stage-only grant. Check all [publisher settings](#configure-future-sdk-releases) in npm.
 
-For a new package, start with [first-time staging](#bootstrap-a-package-that-does-not-exist). For an existing package, grant the workflow permission to stage the SDK.
+For OIDC, restore the workflow without a stored npm token if `main` still uses `npm-sdk-first-stage`. The temporary job stops before npm can try OIDC if the secret is missing.
 
-```sh
-node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" trust github @agent-data/sdk \
-  --repository agent-data/agent-data-js \
-  --file release.yml \
-  --allow-stage-publish
-```
+Review the OIDC-only workflow on `main`. [Prepare a fresh SDK archive](#prepare-and-inspect-archives) from that commit.
 
-Check the repository, workflow filename, and permissions in npm. The workflow does not need direct publication or dist-tag permissions.
+### First release without a trusted publisher
 
-npm requires a first successful publish within its [two-day validation window](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). Check the status in npm during staging and after approval. A successful stage alone does not establish validation.
+For a [new package](https://blog.github.com/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages/), use temporary access only if the reviewed staging job specifies `npm-sdk-first-stage`. Get approval for the exact grant and one submission. A [stage-only token](https://docs.npmjs.com/about-access-tokens/#about-stage-only-tokens) remains reusable and can move tags and deprecate versions within its grant.
 
-### Bootstrap a package that does not exist
+1. Restrict the [GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags) to the `main` branch. Check for [incompatible custom protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments#using-environments-without-deployments) because the job uses `deployment: false`.
+2. Check workflows and pending jobs that can request this environment. Resolve [conflicting secrets](https://docs.github.com/en/actions/reference/security/secrets) named `NPM_SDK_FIRST_STAGE_TOKEN` at repository and organization levels.
+3. After archive review, [configure a granular npm token](https://docs.npmjs.com/creating-and-viewing-access-tokens/#creating-granular-access-tokens-on-the-website) with **Read and write (stage only)** for `@agent-data/sdk`. If only the `@agent-data` scope is available, stop for separate approval before creation.
+4. Select the shortest available expiry, at least one day. Leave organization permissions and 2FA bypass off.
+5. Create the token. Enter it directly into the environment secret `NPM_SDK_FIRST_STAGE_TOKEN`. Only the submission step receives it as `NODE_AUTH_TOKEN`.
 
-npm requires an existing package for trusted publishing. Check whether the public placeholder permits stage-only trust for this account before relying on the hosted workflow.
-
-1. Get explicit approval for staging and the public placeholder.
-2. Stage the reviewed hosted archive with the maintainer’s authenticated session.
-3. Record the stage ID and inspect the placeholder.
-4. Check that npm accepts [stage-only trust](#configure-staging-authority) for `release.yml`.
-5. Reject the maintainer’s pending stage with interactive 2FA.
-6. [Stage the unchanged archive](#stage-the-inspected-candidate) from the reviewed preparation run through Actions.
-7. Inspect the new stage and compare its download with the reviewed archive before approval.
-
-A pending stage reserves its package version. The hosted staging operation reuses the selected preparation archive without rebuilding it.
-
-If the placeholder does not permit trust setup for the actual account, stop and record the npm error. Resolve that account requirement before changing the release design.
+A missing secret stops submission. If setup stops, [remove temporary access immediately](#remove-temporary-access).
 
 ## Stage the inspected candidate
 
-**Staging ignores `scope`.** The workflow downloads `sdk-candidate` from the selected run and checks the repository, commit, and archive hashes. It stages every matching SDK, comparator, and codegen archive in that artifact.
+Check that `main` still matches the preparation commit. If it changes, remove any temporary access. Repeat preparation and review even for a workflow-only edit.
 
-1. Check that the preparation run contains only the reviewed SDK archive.
-2. After staging approval, select the branch or tag that points to the preparation commit.
-3. Run `release.yml` with `operation=stage` and `candidate_run_id` set to the preparation run ID.
+Check the npm queue and pending or running GitHub jobs for a competing submission. A new job can [replace a pending job](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency).
 
-The workflow runs `npm stage publish` with public access and the `latest` tag. It requests provenance, which connects the package to its source and workflow.
+Run **Prepare or stage SDK packages** once on `main` with these inputs.
 
-The job retains npm's JSON responses in `npm-stage-results`, including stage IDs. If a later package fails, earlier stages remain pending. Inspect that partial state before retrying.
+| Input | Value |
+| --- | --- |
+| `operation` | `stage` |
+| `scope` | `sdk` |
+| `candidate_run_id` | Numeric ID from the preparation run URL |
+| `candidate_run_attempt` | Attempt number from `preparation-attempt.txt` |
+| `candidate_artifact_id` | Numeric ID of the reviewed `sdk-candidate` upload |
+| `sdk_sha256` | Independently verified tarball SHA-256, 64 lowercase hexadecimal characters. Exclude the ZIP digest. |
 
-Start one release at a time. GitHub queues staging runs, but each npm submission can succeed or fail independently.
+Check the dispatch inputs and commit. If GitHub requires environment review, approve only this job. The workflow signs and submits the verified SDK tarball with `npm stage publish`, public access, and the `latest` tag.
+
+Record the stage ID and signing link from the job summary. A missing signing link means the submission is uncertain. Check logs and artifacts for accidental disclosure without copying raw npm output.
+
+### Remove temporary access
+
+**Clean up on every outcome**, including setup failure, cancellation, or an uncertain result. Do not wait for npm scanning or approval.
+
+1. [Revoke the token](https://docs.npmjs.com/revoking-access-tokens/) immediately. Remove the GitHub environment secret.
+2. Check both removals. Record their times. Revocation can take up to an hour.
+3. Restore the OIDC-only workflow. Keep the original signing commit for verification.
+4. Check for [reruns of that revision](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), unexpected stages, and tag changes.
+
+### Resolve an uncertain submission
+
+Stop on a missing credential, conflicting bytes, exposed secret, incomplete cleanup, or missing signing evidence. [Signing can precede a failed upload](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/workspaces/libnpmpublish/lib/publish.js#L45-L66).
+
+Check the run, signing log, pending queue, downloads, versions, and tags before considering another attempt. Never rerun automatically, reject the only pending version to free its name, or switch to direct publication.
 
 ## Inspect and approve pending packages
 
-Set `STAGE_ID` to the ID from the hosted staging operation. Use the maintainer’s authenticated release CLI. The workflow’s temporary identity cannot inspect, download, approve, or reject a stage.
+Set `STAGE_ID` to the UUID from the job summary. Use the authenticated maintainer CLI in an empty directory.
 
 ```sh
 node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage list @agent-data/sdk
@@ -169,47 +185,91 @@ node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage view "$STAGE_ID"
 node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage download "$STAGE_ID"
 ```
 
-Compare the download’s SHA-256 digest with the reviewed archive. Check the package name, version, distribution tag (`latest`), publisher, contents, and available provenance information.
+1. Match the UUID, `@agent-data/sdk@0.3.0`, public access, `latest`, creation time, and SHA-1 against the reviewed submission.
+2. Compare the downloaded archive byte for byte with the approved tarball.
+3. Record the npm publisher separately from the GitHub signer. A token submission can show a user as publisher.
+4. Follow the signing link to Sigstore. Match the workflow, commit, and available run details.
+5. Record any signed subject fields unavailable until publication. [Check them after approval](#check-public-installation).
+6. Wait for npm validation to finish in **Staged Packages**. Check cleanup and the exact pending UUID.
 
-**Approval publishes the package.** After the release review, approve only the SDK stage and complete npm’s 2FA prompt.
+**Approval publishes the SDK.** Approve only this version with the interactive 2FA prompt.
 
 ```sh
 node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage approve "$STAGE_ID"
 ```
 
-To discard an incorrect stage, run `node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage reject "$STAGE_ID"` and complete the 2FA prompt.
-
-Changing a staged tag requires rejection and a new stage. Repack and recheck if packaged contents change.
+If approval is uncertain, inspect npm history, the queue, versions, and tags before any further action.
 
 ## Check public installation
 
-Use a clean npm environment without credentials to read the public metadata. Compare `dist.integrity` and `dist.shasum` with the approved candidate. Check the attestation against the hosted staging run and source commit.
+Use npm `11.21.3` in a fresh shell and application outside the checkout. Start with an empty cache and no credentials, lockfile, aliases, or overrides. Set `RELEASE_TOOLS` to the [CLI directory](#use-release-tooling-without-changing-personal-defaults) in this shell.
+
+```sh
+export PATH="$RELEASE_TOOLS/node_modules/.bin:$PATH"
+npm --version
+npm config get registry
+```
+
+Check for `11.21.3` and `https://registry.npmjs.org/` before installation.
 
 ```sh
 npm view @agent-data/sdk@0.3.0 version dist --json
 npm view @agent-data/sdk dist-tags --json
-```
-
-In a new, empty directory outside the SDK checkout, install the SDK from the registry. Keep the same clean environment and avoid local aliases or archive overrides.
-
-```sh
 npm install @agent-data/sdk@0.3.0
-npm audit signatures
+npm audit signatures --json --include-attestations
 ```
 
-Check that the lockfile resolves `@agent-data/sdk@0.3.0` with the reviewed integrity value. Check the registry signature and provenance attestation. Repeat the import, declaration, and retained-data checks against the registry package.
+1. Check that `latest` resolves to `0.3.0`. Match `dist.integrity`, `dist.shasum`, the lockfile, and installed files against the reviewed package.
+2. Run `npm pack @agent-data/sdk@0.3.0 --json` in a separate empty directory. Compare the registry tarball byte for byte with the reviewed archive.
+3. Check the [signatures and provenance](#check-signatures-and-provenance).
+4. [Test the installed SDK](#test-the-installed-sdk) in the application that installed the registry package.
 
-npm prevents reuse of a published version. If a release fails partway through, check each package’s registry state before retrying. Publish a new version for any corrections.
+Stop on any discrepancy. Publish a new version for changes to the released package. Publish only guides and release notes for verified, installable versions.
 
-After installation passes, check the public links for the SDK, support channels, and compatibility policy. Publish only the guides and release notes for verified, installable versions.
+### Test the installed SDK
 
-Get separate approval for paid service or model tests. Packaging, metadata checks, and retained-response tests do not need such calls.
+Run these checks in the clean application. The SDK’s `npm test` repacks the checkout. Get separate approval before paid requests.
+
+1. Save the workflow’s [import check](.github/workflows/release.yml#L70-L77) as `imports.mjs`. Run `node imports.mjs`. The `import` and `require()` exports must match by identity.
+2. Save the [SDK README example](components/sdk/README.md#search-the-catalog) as `search.mts`. Stop before setting an API key or running `node search.mjs`.
+3. Copy [`jobs-types.mts`](components/sdk/test/jobs-types.mts) into the application. The [local build](#build-the-sdk-locally) provides TypeScript `5.9.3` at `components/sdk/node_modules/.bin/tsc`. Check both files with [strict `NodeNext` settings](COMPATIBILITY.md#typescript) and `tsc --noEmit`.
+4. Copy `cancelled-public-response.json` and `expired-queue-public-response.json` from the [jobs captures](components/sdk/test/fixtures/jobs-lifecycle/README.md) into `./fixtures/jobs-lifecycle/`.
+5. Copy only the [wait test](components/sdk/test/jobs-consumer.test.mjs#L44-L63) into `replay.test.mjs`. Include the imports for `assert`, `readFile`, and `test`. Import `AgentData` from `@agent-data/sdk`.
+6. Run `node --test replay.test.mjs`. Expect two local reads per capture and no network requests.
+
+For each search, `getSearch` returns HTTP `200` and the recorded body. `waitForSearch` rejects with an `AgentDataError` of kind `operation` and the same search ID and body.
+
+### Check signatures and provenance
+
+An [audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/#audit-signatures) can [succeed without SDK provenance](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/lib/utils/verify-signatures.js#L337-L373). Require a successful exit, empty `missing` and `invalid` arrays, and an SDK signature in `dist.signatures`.
+
+1. Find the `verified` entry with `name` set to `@agent-data/sdk` and `version` set to `0.3.0`. Require both the npm publish statement and SLSA provenance in its `attestationBundles`.
+2. Base64-decode each `bundle.dsseEnvelope.payload`. Match both subjects to `pkg:npm/%40agent-data/sdk@0.3.0` and the reviewed tarball’s hexadecimal SHA-512.
+3. Check the [npm statement](https://github.com/npm/attestation/tree/main/specs/publish/v0.1) for the SDK name, version, and public registry.
+4. Match the [provenance](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/workspaces/libnpmpublish/lib/provenance.js#L21-L65) to the GitHub-hosted builder, `agent-data/agent-data-js`, `.github/workflows/release.yml`, `refs/heads/main`, and the signing commit.
+5. Check the invocation URL against the **staging** run and attempt. The matching tarball digest links staging to the separate preparation run.
+6. Match [npm’s public ledger link](https://docs.npmjs.com/viewing-package-provenance/) to the log index in the signing link. Compare the decoded provenance payload’s SHA-256 with the log’s payload hash.
+
+## Configure future SDK releases
+
+Check existing grants before adding a [trusted publisher](https://docs.npmjs.com/trusted-publishers/#for-github-actions). A token submission does not establish that a future OIDC connection works.
+
+For the workflow without a GitHub environment, use these settings in npm.
+
+| Setting | Value |
+| --- | --- |
+| Organization and repository | `agent-data` and `agent-data-js` |
+| Workflow filename | `release.yml` |
+| Environment | Leave blank. |
+| Allowed actions | Stage only. Leave direct publication and tag management off. |
+
+Create a new connection only when the next real release can meet npm’s [two-day validation window](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). Check validation in npm after staging and after approval. Never publish a test version for validation.
 
 ## Prepare a separate tooling release
 
-`scope=all` prepares all seven packages, including the SDK. Do not stage that artifact once the SDK version is already published. The workflow has no tooling-only selection.
+`scope=all` prepares all seven packages, including the SDK. The staging job cannot submit tooling.
 
-Before staging the tools, check that the selected artifact excludes the published SDK. The required set contains five native comparators and the source-generation tool.
+Before releasing tooling, check that the selection excludes the published SDK. Review each package’s permissions separately. Never reuse the SDK token.
 
 | Package | Version | Publication dependency |
 | --- | --- | --- |
@@ -226,32 +286,26 @@ Check [native notices and execution](components/sdk-codegen/native/REDISTRIBUTIO
 
 Compare the generated files before and after an update. Keep `LICENSE.hey-api` with the tool and each generated client.
 
-Publish all five native packages first. Batch approvals have independent outcomes. Check the SDK and all five native versions in the registry before approving codegen.
+Test all six targets before staging. Publish the five native packages first. Check those packages and the SDK in the registry before approving codegen.
 
-Test the installed tool with its native dependencies on each advertised target. Publish the tooling guide and release notes after those checks pass.
+Repeat the installed update workflow from npm on each advertised target. Publish the tooling guide and release notes after those checks pass.
 
 ## Retain the release record
 
 Keep the following evidence with each release.
 
-- The exact archives, file lists, hashes, source revision, tool versions, preparation URL, and installed package results.
-- Stage IDs, approval outcomes, public metadata, and registry checks.
-- For tooling releases, native binary identities and test results for each target.
-
-Check the actual provenance attestation after approval. It identifies the hosted staging workflow and source revision. Keep the preparation run URL separately to identify the build.
+- Archives, manifests, file lists, sizes, hashes, source revision, tool versions, and installed package results.
+- Preparation and staging URLs, attempts, artifact ID, expiry, stage ID, signing evidence, and cleanup times.
+- Approval outcomes, errors without sensitive details, registry metadata, and signature checks.
+- Native binary identities and results for each target in a tooling release.
 
 ## Platform contracts
 
 - [npm exec](https://docs.npmjs.com/cli/v10/commands/npm-exec/#description) adds the selected CLI to the command’s `PATH`. [npm scripts](https://docs.npmjs.com/cli/v10/commands/npm-run-script/#description) inherit that path.
 - [npm configuration](https://docs.npmjs.com/cli/v10/using-npm/config/#prefer-offline) defines cache reuse and retrieval of missing data. [npm ci](https://docs.npmjs.com/cli/v10/commands/npm-ci/) installs the locked source tree. npm still resolves dependencies that `--omit=optional` excludes from disk.
-- [npm issue 10193](https://github.com/npm/cli/issues/10193) records the npm 11 first-publication regression.
-- [npm staged publishing](https://docs.npmjs.com/staged-publishing/) defines placeholders, 2FA approval, and independent batch outcomes.
-- [npm 11 stage commands](https://docs.npmjs.com/cli/v11/commands/npm-stage/) define stage identity, download, tag, and rejection behavior.
-- [npm trust](https://docs.npmjs.com/cli/v11/commands/npm-trust/) defines existing-package and permission prerequisites. [Trusted publishing](https://docs.npmjs.com/trusted-publishers/) owns current provider and expiry requirements.
-- [npm 11.21.3 publishing source](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/lib/commands/publish.js) preserves file-argument archive bytes and returns stage IDs in JSON. Directory publication can run lifecycle scripts. This workflow stages files.
-- [npm publication](https://docs.npmjs.com/cli/v11/commands/npm-publish/) defines version immutability. [npm audit signatures](https://docs.npmjs.com/cli/v11/commands/npm-audit/#audit-signatures) checks registry signatures and provenance attestations.
-- [npm provenance](https://docs.npmjs.com/generating-provenance-statements/) defines hosted/public-source requirements. [npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/) supplies archive inventories and integrity.
-- [Manual Actions dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), and [artifact delivery](https://docs.github.com/en/actions/tutorials/store-and-share-data) define inputs, permissions, concurrency, and artifact retention/integrity behavior.
-- [GitHub action security guidance](https://docs.github.com/en/actions/reference/security/secure-use) supports scoped job permissions and pinned action identities. The workflow uses native Actions artifacts.
+- [npm staged publishing](https://docs.npmjs.com/staged-publishing/) defines placeholders and 2FA approval. [Stage commands](https://docs.npmjs.com/cli/v11/commands/npm-stage/) cover inspection and immutable tags.
+- [npm 11.21.3](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/lib/commands/publish.js) stages the reviewed file without rebuilding it. [Publication](https://docs.npmjs.com/cli/v11/commands/npm-publish/) makes the version immutable.
+- [npm provenance](https://docs.npmjs.com/generating-provenance-statements/) requires a supported runner and matching source. [npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/) supplies archive inventories and integrity.
+- [Manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) uses the selected ref. [GitHub’s security guidance](https://docs.github.com/en/actions/reference/security/secure-use) covers scoped permissions and pinned actions.
 
 Return to [contributing](CONTRIBUTING.md) for source and development instructions.
