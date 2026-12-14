@@ -10,14 +10,10 @@
     "src",
     "README.md",
     "LICENSE",
-    "LICENSE.hey-api",
-    "CONFIGURATION-TYPES.md"
+    "LICENSE.hey-api"
   ],
   "scripts": {
-    "test": "node scripts/test.mjs",
-    "prepare:types": "node scripts/prepare-hey-types.mjs",
-    "rebuild:types": "node scripts/rebuild-hey-types.mjs",
-    "prepack": "npm run prepare:types"
+    "test": "node scripts/test.mjs"
   },
   "dependencies": {
     "@hey-api/openapi-ts": "0.99.0",
@@ -55,12 +51,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "bundleDependencies": [
-    "@hey-api/openapi-ts"
-  ],
-  "devDependencies": {
-    "@types/node": "24.13.2",
-    "@types/semver": "7.7.1"
   }
 }
