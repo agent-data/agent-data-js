@@ -14,5 +14,3 @@ If you don’t see **Report a vulnerability**, [open an issue](https://github.co
 ## Supported releases
 
 See the [maintenance policy](COMPATIBILITY.md#maintenance) for supported versions. Maintainers consider fixes for older versions case by case.
-
-Justin Boganey monitors security reports. Response and resolution times vary.
