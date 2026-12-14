@@ -1,0 +1,72 @@
+{
+  "observedAt": "2026-12-02T01:09:05.553Z",
+  "node": "v22.23.4",
+  "generatorVersion": "0.99.0",
+  "fetchCalls": 2,
+  "success": {
+    "envelopeKeys": [
+      "data",
+      "request",
+      "response"
+    ],
+    "dataKeys": [
+      "id",
+      "name",
+      "handle",
+      "short_description",
+      "description",
+      "category",
+      "tags",
+      "cover_image_url",
+      "published_at",
+      "origin",
+      "api",
+      "source_hostname",
+      "health"
+    ],
+    "status": 200,
+    "responseBodyUsedAfterAwait": true,
+    "requestMethod": "GET"
+  },
+  "failure": {
+    "status": 404,
+    "method": "GET",
+    "responseBodyUsed": true,
+    "isErrorInstance": false,
+    "errorKeys": [
+      "error"
+    ],
+    "errorCode": {
+      "code": "listing_not_found",
+      "message": "Listing not found",
+      "param": "listingId",
+      "request_id": "req_210149894bece246beb41d2e",
+      "retryable": false,
+      "source": "gateway"
+    }
+  },
+  "responses": [
+    {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "requestIdPresent": true,
+      "bodyUsedAtHook": false,
+      "bodyUsedAfterCloneRead": false,
+      "fixtureFilename": "linkedin-public-metadata-20261202.json",
+      "fixtureBytes": 12806,
+      "fixtureSha256": "47041e4c21b30941435cedeeaf6146f77fb7c2eb56a518de1e86a2cd0da5d242",
+      "form": "Public derivative of the observed 200 response. Profile and cursor examples omitted."
+    },
+    {
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "requestIdPresent": true,
+      "bodyUsedAtHook": false,
+      "bodyUsedAfterCloneRead": false,
+      "rawBytes": 169,
+      "rawSha256": "736a455c1d14b9f698a22acde64113740fe3352edc7e0c3b33f8732382ffe90d",
+      "rawFilename": "public-metadata-404.json"
+    }
+  ],
+  "scope": "Native generated Fetch transport against public metadata only; not the proposed AgentData SDK or authenticated Find/source execution."
+}

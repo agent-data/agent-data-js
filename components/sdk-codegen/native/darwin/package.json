@@ -1,0 +1,33 @@
+{
+  "name": "@agent-data/oasdiff-darwin",
+  "version": "1.41.0",
+  "description": "Unmodified official oasdiff 1.41.0 executable for darwin",
+  "license": "Apache-2.0",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
+  "preferUnplugged": true,
+  "files": [
+    "oasdiff",
+    "oasdiff.exe",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES",
+    "upstream.json"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agent-data/agent-data-js.git",
+    "directory": "components/sdk-codegen/native/darwin"
+  },
+  "homepage": "https://github.com/agent-data/agent-data-js/tree/main/components/sdk-codegen/native",
+  "bugs": {
+    "url": "https://github.com/agent-data/agent-data-js/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

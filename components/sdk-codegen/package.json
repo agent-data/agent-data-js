@@ -1,0 +1,66 @@
+{
+  "name": "@agent-data/codegen",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Generate agent-data source clients and inspect retained API updates",
+  "bin": {
+    "agent-data-codegen": "src/cli.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "LICENSE.hey-api",
+    "CONFIGURATION-TYPES.md"
+  ],
+  "scripts": {
+    "test": "node scripts/test.mjs",
+    "prepare:types": "node scripts/prepare-hey-types.mjs",
+    "rebuild:types": "node scripts/rebuild-hey-types.mjs",
+    "prepack": "npm run prepare:types"
+  },
+  "dependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@apidevtools/json-schema-ref-parser": "15.3.5",
+    "typescript": "5.9.3",
+    "diff": "8.0.2"
+  },
+  "optionalDependencies": {
+    "@agent-data/oasdiff-darwin": "1.41.0",
+    "@agent-data/oasdiff-linux-x64": "1.41.0",
+    "@agent-data/oasdiff-linux-arm64": "1.41.0",
+    "@agent-data/oasdiff-win32-x64": "1.41.0",
+    "@agent-data/oasdiff-win32-arm64": "1.41.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "types": "./src/index.d.mts",
+  "license": "MIT",
+  "author": "Aptiq Labs, Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agent-data/agent-data-js.git",
+    "directory": "components/sdk-codegen"
+  },
+  "homepage": "https://docs.agent-data.dev/integrations/typescript/sources/",
+  "bugs": {
+    "url": "https://github.com/agent-data/agent-data-js/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bundleDependencies": [
+    "@hey-api/openapi-ts"
+  ],
+  "devDependencies": {
+    "@types/node": "24.13.2",
+    "@types/semver": "7.7.1"
+  }
+}

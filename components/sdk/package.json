@@ -1,0 +1,47 @@
+{
+  "name": "@agent-data/sdk",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "JavaScript and TypeScript client for agent-data APIs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SUPPORT.md",
+    "LICENSE",
+    "LICENSE.hey-api"
+  ],
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  },
+  "types": "./dist/index.d.ts",
+  "license": "MIT",
+  "author": "Aptiq Labs, Inc.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agent-data/agent-data-js.git",
+    "directory": "components/sdk"
+  },
+  "homepage": "https://docs.agent-data.dev/integrations/typescript/",
+  "bugs": {
+    "url": "https://github.com/agent-data/agent-data-js/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

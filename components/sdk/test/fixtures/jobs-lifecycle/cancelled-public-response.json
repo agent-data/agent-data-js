@@ -1,0 +1,41 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:62374/api/v1/find/jobs/searches/25b54916-fcea-4dc2-a1e5-a16cb3d97e54"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "connection": "keep-alive",
+      "content-length": "390",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 08 Dec 2026 02:55:53 GMT",
+      "etag": "W/\"186-lB2spj/rMSt69epsQjgTAMuJBLs\"",
+      "keep-alive": "timeout=5",
+      "x-powered-by": "Express"
+    },
+    "body": {
+      "id": "25b54916-fcea-4dc2-a1e5-a16cb3d97e54",
+      "createdAt": "2026-12-08T02:42:05.308Z",
+      "updatedAt": "2026-12-08T02:42:05.868Z",
+      "request": {
+        "keywords": "software engineer",
+        "location": "London, United Kingdom",
+        "posted": {
+          "start": "2026-12-01T02:42:05.308Z",
+          "end": "2026-12-08T02:42:05.308Z"
+        },
+        "sources": [
+          "linkedin-com",
+          "hiring-cafe",
+          "bandana-com",
+          "4dayweek-io",
+          "kleinanzeigen-de"
+        ]
+      },
+      "status": "cancelled"
+    }
+  },
+  "capturedAt": "2026-12-08T02:55:53.590Z",
+  "boundary": "Actual local HTTP with explicitly injected local caller; real PostgreSQL/native Temporal state, not production authentication."
+}

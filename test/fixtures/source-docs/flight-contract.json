@@ -1,0 +1,1470 @@
+{
+  "listing": {
+    "id": "bd63936c-8611-45a8-8ad8-083aa4c51aa9",
+    "name": "Flight Information API",
+    "description": "Aggregates live flight information from public aviation sources. Endpoints cover airport operational status (FAA NAS delays, METAR weather), live departure and arrival boards (Flightradar24), per-flight position tracks (OpenSky ADS-B), scheduled vs actual flight status, and one-way or round-trip fare search (Skiplagged). All airport identifiers are 3-letter IATA codes; flight numbers use 2-letter IATA airline codes (AA100, UA1, DL42). Responses are wrapped in a meta/data envelope with source attribution, freshness timestamps, and cache info.",
+    "short_description": "Live flight status, tracks, airport boards, and fare search"
+  },
+  "api": {
+    "base_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/v1/airports/{iata}",
+        "slug": "get-airport",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/airports/{iata}",
+        "description": "Return current operational status for one airport.\n\nCombines FAA NAS status (delays, ground stops, ground delay programs)\nwith the most recent METAR weather observation. Reliability fields are\nplaceholders until a vetted historical source is wired in.",
+        "parameters": [
+          {
+            "name": "iata",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Iata",
+              "description": "Specify the 3-letter IATA airport code to look up. The server normalizes the value to uppercase before validation and returns 404 if the code is not present in the built-in airport reference set."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the 3-letter IATA airport code to look up. The server normalizes the value to uppercase before validation and returns 404 if the code is not present in the built-in airport reference set."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "city?": "string | null",
+            "iata": "string",
+            "icao?": "string | null",
+            "name": "string",
+            "weather": {
+              "summary?": "string | null",
+              "metar_raw?": "string | null",
+              "ceiling_ft?": "integer | null",
+              "conditions?": [
+                "string"
+              ],
+              "wind_gust_kt?": "integer | null",
+              "temperature_c?": "number | null",
+              "wind_speed_kt?": "integer | null",
+              "visibility_miles?": "number | null"
+            },
+            "latitude?": "number | null",
+            "timezone?": "string | null",
+            "longitude?": "number | null",
+            "conditions": {
+              "reason?": "string | null",
+              "status": "\"normal\" | \"delays\" | \"ground_stop\" | \"ground_delay\" | \"closed\"",
+              "updated_at?": "string (date-time) | null",
+              "ground_stop?": "boolean, default: false",
+              "ground_delay_program?": "boolean, default: false",
+              "average_delay_minutes?": "integer | null"
+            },
+            "reliability": {
+              "data_period?": "string | null",
+              "on_time_pct_30d?": "number | null",
+              "avg_delay_minutes_30d?": "integer | null",
+              "cancellation_rate_30d?": "number | null"
+            },
+            "country_code?": "string | null",
+            "data_confidence": "\"high\" | \"medium\" | \"low\""
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1airports~1{iata}/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/airports/{iata}\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 get-airport --iata <iata>"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/airports/{iata}/departures",
+        "slug": "list-airport-departures",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/airports/{iata}/departures",
+        "description": "Return the live departure board for an airport from Flightradar24.",
+        "parameters": [
+          {
+            "name": "iata",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Iata",
+              "description": "Specify the 3-letter IATA airport code whose departure board you want to read. The server normalizes the value to uppercase before validation and returns 404 for unknown airports."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1departures/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the 3-letter IATA airport code whose departure board you want to read. The server normalizes the value to uppercase before validation and returns 404 for unknown airports."
+          },
+          {
+            "name": "window_minutes",
+            "in": "query",
+            "required": false,
+            "type": "integer, min: 1, max: 1440, default: 180",
+            "schema": {
+              "type": "integer",
+              "title": "Window Minutes",
+              "default": 180,
+              "maximum": 1440,
+              "minimum": 1,
+              "description": "Limit results to departures whose scheduled board time falls within this many minutes of the source timestamp. Send an integer minute window between 1 and 1440 (24 hours)."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1departures/get/parameters/1",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Limit results to departures whose scheduled board time falls within this many minutes of the source timestamp. Send an integer minute window between 1 and 1440 (24 hours)."
+          },
+          {
+            "name": "airline",
+            "in": "query",
+            "required": false,
+            "type": "string | null",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Airline",
+              "description": "Filter the departure board to a single airline by its 2-letter IATA carrier code. The server normalizes the value to uppercase and performs an exact carrier-code match. Omit this parameter to include all airlines."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1departures/get/parameters/2",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Filter the departure board to a single airline by its 2-letter IATA carrier code. The server normalizes the value to uppercase and performs an exact carrier-code match. Omit this parameter to include all airlines."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer, min: 1, max: 100, default: 10",
+            "schema": {
+              "type": "integer",
+              "title": "Limit",
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Cap how many departure records the API returns from the filtered board snapshot. Send an integer count between 1 and 100."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1departures/get/parameters/3",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Cap how many departure records the API returns from the filtered board snapshot. Send an integer count between 1 and 100."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "items": [
+              {
+                "id": "string",
+                "type?": "string, default: board_flight",
+                "status": "\"scheduled\" | \"boarding\" | \"departed\" | \"in_air\" | \"landed\" | \"arrived\" | \"cancelled\" | \"diverted\" | \"delayed\"",
+                "airline": {
+                  "iata?": "string | null",
+                  "name?": "string | null"
+                },
+                "arrival": {
+                  "city?": "string | null",
+                  "gate?": "string | null",
+                  "terminal?": "string | null",
+                  "timezone?": "string | null",
+                  "actual_utc?": "string (date-time) | null",
+                  "actual_local?": "string (date-time) | null",
+                  "airport_iata": "string",
+                  "airport_name": "string",
+                  "delay_minutes?": "integer | null",
+                  "estimated_utc?": "string (date-time) | null",
+                  "scheduled_utc?": "string (date-time) | null",
+                  "estimated_local?": "string (date-time) | null",
+                  "scheduled_local?": "string (date-time) | null"
+                },
+                "callsign?": "string | null",
+                "departure": {
+                  "city?": "string | null",
+                  "gate?": "string | null",
+                  "terminal?": "string | null",
+                  "timezone?": "string | null",
+                  "actual_utc?": "string (date-time) | null",
+                  "actual_local?": "string (date-time) | null",
+                  "airport_iata": "string",
+                  "airport_name": "string",
+                  "delay_minutes?": "integer | null",
+                  "estimated_utc?": "string (date-time) | null",
+                  "scheduled_utc?": "string (date-time) | null",
+                  "estimated_local?": "string (date-time) | null",
+                  "scheduled_local?": "string (date-time) | null"
+                },
+                "updated_at": "string (date-time)",
+                "flight_number": "string",
+                "status_detail?": "string | null",
+                "data_confidence": "\"high\" | \"medium\" | \"low\""
+              }
+            ],
+            "next_cursor?": "string | null"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1departures/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/airports/{iata}/departures\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 list-airport-departures --iata <iata> [--window_minutes <window_minutes>] [--airline <airline>] [--limit <limit>]"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/airports/{iata}/arrivals",
+        "slug": "list-airport-arrivals",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/airports/{iata}/arrivals",
+        "description": "Return the live arrival board for an airport from Flightradar24.",
+        "parameters": [
+          {
+            "name": "iata",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Iata",
+              "description": "Specify the 3-letter IATA airport code whose arrival board you want to read. The server normalizes the value to uppercase before validation and returns 404 for unknown airports."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1arrivals/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the 3-letter IATA airport code whose arrival board you want to read. The server normalizes the value to uppercase before validation and returns 404 for unknown airports."
+          },
+          {
+            "name": "window_minutes",
+            "in": "query",
+            "required": false,
+            "type": "integer, min: 1, max: 1440, default: 180",
+            "schema": {
+              "type": "integer",
+              "title": "Window Minutes",
+              "default": 180,
+              "maximum": 1440,
+              "minimum": 1,
+              "description": "Limit results to arrivals whose scheduled board time falls within this many minutes of the source timestamp. Send an integer minute window between 1 and 1440 (24 hours)."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1arrivals/get/parameters/1",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Limit results to arrivals whose scheduled board time falls within this many minutes of the source timestamp. Send an integer minute window between 1 and 1440 (24 hours)."
+          },
+          {
+            "name": "airline",
+            "in": "query",
+            "required": false,
+            "type": "string | null",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Airline",
+              "description": "Filter the arrival board to a single airline by its 2-letter IATA carrier code. The server normalizes the value to uppercase and performs an exact carrier-code match. Omit this parameter to include all airlines."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1arrivals/get/parameters/2",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Filter the arrival board to a single airline by its 2-letter IATA carrier code. The server normalizes the value to uppercase and performs an exact carrier-code match. Omit this parameter to include all airlines."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer, min: 1, max: 100, default: 10",
+            "schema": {
+              "type": "integer",
+              "title": "Limit",
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Cap how many arrival records the API returns from the filtered board snapshot. Send an integer count between 1 and 100."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1arrivals/get/parameters/3",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Cap how many arrival records the API returns from the filtered board snapshot. Send an integer count between 1 and 100."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "items": [
+              {
+                "id": "string",
+                "type?": "string, default: board_flight",
+                "status": "\"scheduled\" | \"boarding\" | \"departed\" | \"in_air\" | \"landed\" | \"arrived\" | \"cancelled\" | \"diverted\" | \"delayed\"",
+                "airline": {
+                  "iata?": "string | null",
+                  "name?": "string | null"
+                },
+                "arrival": {
+                  "city?": "string | null",
+                  "gate?": "string | null",
+                  "terminal?": "string | null",
+                  "timezone?": "string | null",
+                  "actual_utc?": "string (date-time) | null",
+                  "actual_local?": "string (date-time) | null",
+                  "airport_iata": "string",
+                  "airport_name": "string",
+                  "delay_minutes?": "integer | null",
+                  "estimated_utc?": "string (date-time) | null",
+                  "scheduled_utc?": "string (date-time) | null",
+                  "estimated_local?": "string (date-time) | null",
+                  "scheduled_local?": "string (date-time) | null"
+                },
+                "callsign?": "string | null",
+                "departure": {
+                  "city?": "string | null",
+                  "gate?": "string | null",
+                  "terminal?": "string | null",
+                  "timezone?": "string | null",
+                  "actual_utc?": "string (date-time) | null",
+                  "actual_local?": "string (date-time) | null",
+                  "airport_iata": "string",
+                  "airport_name": "string",
+                  "delay_minutes?": "integer | null",
+                  "estimated_utc?": "string (date-time) | null",
+                  "scheduled_utc?": "string (date-time) | null",
+                  "estimated_local?": "string (date-time) | null",
+                  "scheduled_local?": "string (date-time) | null"
+                },
+                "updated_at": "string (date-time)",
+                "flight_number": "string",
+                "status_detail?": "string | null",
+                "data_confidence": "\"high\" | \"medium\" | \"low\""
+              }
+            ],
+            "next_cursor?": "string | null"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1airports~1{iata}~1arrivals/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/airports/{iata}/arrivals\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 list-airport-arrivals --iata <iata> [--window_minutes <window_minutes>] [--airline <airline>] [--limit <limit>]"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/flights/{flight_number}/track",
+        "slug": "track-flight",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flights/{flight_number}/track",
+        "description": "Return the latest ADS-B position fix for a flight from OpenSky.",
+        "parameters": [
+          {
+            "name": "flight_number",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Flight Number",
+              "description": "Specify the marketing flight number to track, such as UA237 or UA 237. The server strips spaces and normalizes casing before resolving the expected callsign, so send the airline designator plus flight number rather than a raw callsign, tail number, or internal ID."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1track/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the marketing flight number to track, such as UA237 or UA 237. The server strips spaces and normalizes casing before resolving the expected callsign, so send the airline designator plus flight number rather than a raw callsign, tail number, or internal ID."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "id": "string",
+            "type?": "string, default: track",
+            "airline": {
+              "iata?": "string | null",
+              "name?": "string | null"
+            },
+            "callsign?": "string | null",
+            "position": {
+              "heading?": "integer | null",
+              "latitude?": "number | null",
+              "longitude?": "number | null",
+              "updated_at?": "string (date-time) | null",
+              "altitude_ft?": "integer | null",
+              "speed_knots?": "integer | null"
+            },
+            "updated_at": "string (date-time)",
+            "flight_number": "string",
+            "data_confidence": "\"high\" | \"medium\" | \"low\""
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1track/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flights/{flight_number}/track\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 track-flight --flight_number <flight_number>"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/flights/{flight_number}/status",
+        "slug": "get-flight-status",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flights/{flight_number}/status",
+        "description": "Return the scheduled-vs-actual status for one flight on a given date.",
+        "parameters": [
+          {
+            "name": "flight_number",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Flight Number",
+              "description": "Specify the marketing flight number whose status you want to retrieve, such as UA237 or UA 237. The server strips spaces and normalizes casing before matching candidate flights."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1status/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the marketing flight number whose status you want to retrieve, such as UA237 or UA 237. The server strips spaces and normalizes casing before matching candidate flights."
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "type": "string (date)",
+            "schema": {
+              "type": "string",
+              "title": "Date",
+              "format": "date",
+              "description": "Specify the operating date used to disambiguate repeated flight numbers across different days. Send an ISO 8601 calendar date in YYYY-MM-DD format. This parameter is required; omit it and the API returns 422."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1status/get/parameters/1",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the operating date used to disambiguate repeated flight numbers across different days. Send an ISO 8601 calendar date in YYYY-MM-DD format. This parameter is required; omit it and the API returns 422."
+          },
+          {
+            "name": "include_position",
+            "in": "query",
+            "required": false,
+            "type": "boolean, default: true",
+            "schema": {
+              "type": "boolean",
+              "title": "Include Position",
+              "default": true,
+              "description": "Set this flag to true to merge the latest available position report into the flight-status response when tracking data is available. Set it to false to skip the extra position lookup. Send a real boolean value; unparseable boolean strings return 422."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1status/get/parameters/2",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Set this flag to true to merge the latest available position report into the flight-status response when tracking data is available. Set it to false to skip the extra position lookup. Send a real boolean value; unparseable boolean strings return 422."
+          },
+          {
+            "name": "include_weather",
+            "in": "query",
+            "required": false,
+            "type": "boolean, default: false",
+            "schema": {
+              "type": "boolean",
+              "title": "Include Weather",
+              "default": false,
+              "description": "Treat this as a forward-compatibility placeholder. The API accepts the flag today, but the backend currently ignores it and does not add weather data or alter the response."
+            },
+            "serialization": {
+              "openapi_version": "3.1.0",
+              "style": "form",
+              "explode": true,
+              "allowReserved": false,
+              "provenance": {
+                "style": "openapi_default",
+                "explode": "openapi_default",
+                "allowReserved": "openapi_default"
+              }
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1status/get/parameters/3",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Treat this as a forward-compatibility placeholder. The API accepts the flag today, but the backend currently ignores it and does not add weather data or alter the response."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "id": "string",
+            "date": "string (date)",
+            "type?": "string, default: status",
+            "status": "\"scheduled\" | \"boarding\" | \"departed\" | \"in_air\" | \"landed\" | \"arrived\" | \"cancelled\" | \"diverted\" | \"delayed\"",
+            "airline": {
+              "iata?": "string | null",
+              "name?": "string | null"
+            },
+            "arrival": {
+              "city?": "string | null",
+              "gate?": "string | null",
+              "terminal?": "string | null",
+              "timezone?": "string | null",
+              "actual_utc?": "string (date-time) | null",
+              "actual_local?": "string (date-time) | null",
+              "airport_iata": "string",
+              "airport_name": "string",
+              "delay_minutes?": "integer | null",
+              "estimated_utc?": "string (date-time) | null",
+              "scheduled_utc?": "string (date-time) | null",
+              "estimated_local?": "string (date-time) | null",
+              "scheduled_local?": "string (date-time) | null"
+            },
+            "aircraft?": {
+              "type?": "string | null",
+              "registration?": "string | null"
+            },
+            "callsign?": "string | null",
+            "position?": {
+              "heading?": "integer | null",
+              "latitude?": "number | null",
+              "longitude?": "number | null",
+              "updated_at?": "string (date-time) | null",
+              "altitude_ft?": "integer | null",
+              "speed_knots?": "integer | null"
+            },
+            "departure": {
+              "city?": "string | null",
+              "gate?": "string | null",
+              "terminal?": "string | null",
+              "timezone?": "string | null",
+              "actual_utc?": "string (date-time) | null",
+              "actual_local?": "string (date-time) | null",
+              "airport_iata": "string",
+              "airport_name": "string",
+              "delay_minutes?": "integer | null",
+              "estimated_utc?": "string (date-time) | null",
+              "scheduled_utc?": "string (date-time) | null",
+              "estimated_local?": "string (date-time) | null",
+              "scheduled_local?": "string (date-time) | null"
+            },
+            "updated_at": "string (date-time)",
+            "flight_number": "string",
+            "status_detail?": "string | null",
+            "data_confidence": "\"high\" | \"medium\" | \"low\""
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1flights~1{flight_number}~1status/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flights/{flight_number}/status\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 get-flight-status --flight_number <flight_number> --date <date> [--include_position <include_position>] [--include_weather <include_weather>]"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/flight-searches",
+        "slug": "search-flights",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flight-searches",
+        "description": "Start a flight search. This endpoint returns immediately with a job_id and\nstatus \"pending\". The search runs in the background and typically finishes in\n6-20 seconds. A 202 response means the search was accepted, not that results\nare ready. Check on the search by calling GET /api/v1/flight-searches/{job_id}\nevery 2-5 seconds. While status is \"pending\" or \"running\", keep checking. When\nstatus is \"completed\", the offers are in data.result.offers. When status is\n\"failed\", read error_code and error_message; if retryable is true, submitting\nthe same search again may succeed. Errors always appear on the job you poll,\nnever in this response. Sending the same request_id with the same search body\nreturns the existing job instead of creating a new one. Sending the same\nrequest_id with a different body returns 409 idempotency_key_conflict.",
+        "parameters": [],
+        "request_body": {
+          "date": "string (date)",
+          "sort?": "\"price\" | \"duration\" | \"departure\" | \"stops\"",
+          "cabin?": "\"economy\" | \"premium_economy\" | \"business\" | \"first\"",
+          "limit?": "integer, min: 1, max: 30, default: 10",
+          "compact?": "boolean, default: false",
+          "max_stops?": "integer, min: 0, max: 3 | null",
+          "passengers?": "integer, min: 1, max: 9, default: 1",
+          "request_id?": "string | null",
+          "origin_iata": "string",
+          "return_date?": "string (date) | null",
+          "destination_iata": "string"
+        },
+        "response_schema": {
+          "data": {
+            "job_id": "string",
+            "status": "\"pending\" | \"running\" | \"completed\" | \"failed\"",
+            "poll_url": "string",
+            "retryable?": "boolean | null",
+            "error_code?": "string | null",
+            "operation_id?": "string | null",
+            "submitted_at": "string (date-time)",
+            "error_message?": "string | null",
+            "operation_url?": "string | null"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "present",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1flight-searches/post/requestBody",
+            "scope": "operation"
+          },
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlightSearchRequest"
+              }
+            }
+          },
+          "required_provenance": "explicit"
+        },
+        "input_contract_issues": [],
+        "input_schema_definitions": {
+          "FlightSearchRequest": {
+            "type": "object",
+            "title": "FlightSearchRequest",
+            "required": [
+              "origin_iata",
+              "destination_iata",
+              "date"
+            ],
+            "properties": {
+              "date": {
+                "type": "string",
+                "title": "Date",
+                "format": "date",
+                "description": "Specify the outbound travel date to search. Send an ISO 8601 calendar date in YYYY-MM-DD format. This value is required. Every submission without a request_id runs a fresh upstream search; results are not shared across requests."
+              },
+              "sort": {
+                "$ref": "#/components/schemas/SortOption",
+                "default": "price",
+                "description": "Choose how the API should order offers in the returned result set. Send one of the supported enum values: price, duration, departure, or stops."
+              },
+              "cabin": {
+                "$ref": "#/components/schemas/CabinClass",
+                "default": "economy",
+                "description": "Choose the cabin class to request for the priced itinerary. Send one of the documented enum values, such as economy, premium_economy, business, or first."
+              },
+              "limit": {
+                "type": "integer",
+                "title": "Limit",
+                "default": 10,
+                "maximum": 30,
+                "minimum": 1,
+                "description": "Cap how many priced offers the API should return in the completed search result. Send an integer from 1 through 30. Values outside that range fail validation with 422."
+              },
+              "compact": {
+                "type": "boolean",
+                "title": "Compact",
+                "default": false,
+                "description": "Set this flag to request the compact response mode supported by the search workflow. Send a boolean value. The request model accepts the flag today, but downstream response shaping should be described conservatively unless separate evidence confirms a material payload difference."
+              },
+              "max_stops": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "maximum": 3,
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Max Stops",
+                "description": "Limit the maximum number of stops the returned itinerary may contain. Send an integer from 0 through 3, or omit the field to leave stop-count filtering unspecified."
+              },
+              "passengers": {
+                "type": "integer",
+                "title": "Passengers",
+                "default": 1,
+                "maximum": 9,
+                "minimum": 1,
+                "description": "Specify how many passengers to price in the search request. Send an integer from 1 through 9. Values outside that range fail validation with 422."
+              },
+              "request_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 128,
+                    "minLength": 8
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request Id",
+                "description": "Provide a caller-generated idempotency key to deduplicate retried search submissions that represent the same intent. Send a stable string between 8 and 128 characters when you need retry-safe create semantics. Concurrent equivalent submissions return the one existing job; reusing the ID with a different normalized payload returns 409 idempotency_key_conflict. Job state is process-memory only, so after a server restart resubmit the same body and request_id if polling returns pricing_job_not_found."
+              },
+              "origin_iata": {
+                "type": "string",
+                "title": "Origin Iata",
+                "maxLength": 3,
+                "minLength": 3,
+                "description": "Specify the 3-letter IATA code for the departure airport. Input is case-insensitive in practice and is normalized before the upstream search request is built. Send an airport code, not a city code or free-text location."
+              },
+              "return_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Return Date",
+                "description": "Specify the return travel date when requesting a round-trip search. Omit or set null for a one-way search. The current implementation passes an empty return value upstream when no return date is supplied."
+              },
+              "destination_iata": {
+                "type": "string",
+                "title": "Destination Iata",
+                "maxLength": 3,
+                "minLength": 3,
+                "description": "Specify the 3-letter IATA code for the arrival airport. Input is case-insensitive in practice and is normalized before the upstream search request is built. Send an airport code, not a city code or free-text location."
+              }
+            }
+          },
+          "SortOption": {
+            "enum": [
+              "price",
+              "duration",
+              "departure",
+              "stops"
+            ],
+            "type": "string",
+            "title": "SortOption"
+          },
+          "CabinClass": {
+            "enum": [
+              "economy",
+              "premium_economy",
+              "business",
+              "first"
+            ],
+            "type": "string",
+            "title": "CabinClass"
+          }
+        },
+        "example_curl": "curl -X POST \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flight-searches\" -H \"Authorization: Bearer <YOUR_API_KEY>\" -H \"Content-Type: application/json\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 search-flights --date <date> [--sort <sort>] [--cabin <cabin>] [--limit <limit>] [--compact <compact>] [--max_stops <max_stops>] [--passengers <passengers>] [--request_id <request_id>] --origin_iata <origin_iata> [--return_date <return_date>] --destination_iata <destination_iata>"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/flight-searches/{job_id}",
+        "slug": "get-flight-search",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flight-searches/{job_id}",
+        "description": "Check the status of a flight search and get its results. While status is\n\"pending\" or \"running\", the search is still in progress; counts and freshness\nare null, and you should keep polling. When status is \"completed\",\ndata.result.offers contains up to `limit` offers. For a round-trip search,\neach offer is an outbound flight shown with a total round-trip price. The\noffer marked \"resolved\" (usually the cheapest) is complete: it includes the\noutbound flight, the return flight, and a booking_token. Offers marked\n\"unresolved\" show the outbound flight and a total price, but a return flight\nhas not been selected yet. For an unresolved offer, price_usd is the total\nround-trip price the source advertises for that outbound flight; it is not\nfinal until you resolve the offer. To resolve an offer, call\nPOST /api/v1/flight-searches/{job_id}/resolve with the offer's fingerprint.\nIf you are tracking prices, use price_usd from this list.",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Job Id",
+              "description": "Specify the flight-search job identifier returned by POST /api/v1/flight-searches. Poll while status is pending or running; completed and failed are terminal. The API returns pricing_job_not_found when the ID is unknown, including after a process restart because jobs live only in process memory. In that case resubmit the same request body and request_id."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flight-searches~1{job_id}/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the flight-search job identifier returned by POST /api/v1/flight-searches. Poll while status is pending or running; completed and failed are terminal. The API returns pricing_job_not_found when the ID is unknown, including after a process restart because jobs live only in process memory. In that case resubmit the same request body and request_id."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "job_id": "string",
+            "result?": {
+              "id": "string",
+              "date": "string (date)",
+              "type?": "string, default: price",
+              "offers?": [
+                {
+                  "return?": {
+                    "stops?": "integer | null",
+                    "airline": {
+                      "iata?": "string | null",
+                      "name?": "string | null"
+                    },
+                    "segments?": [
+                      {
+                        "arrival_utc?": "string (date-time) | null",
+                        "origin_iata?": "string | null",
+                        "arrival_local?": "string (date-time) | null",
+                        "departure_utc?": "string (date-time) | null",
+                        "flight_number?": "string | null",
+                        "departure_local?": "string (date-time) | null",
+                        "destination_iata?": "string | null",
+                        "duration_minutes?": "integer | null"
+                      }
+                    ],
+                    "arrival_utc?": "string (date-time) | null",
+                    "arrival_local?": "string (date-time) | null",
+                    "departure_utc?": "string (date-time) | null",
+                    "departure_local?": "string (date-time) | null",
+                    "arrival_timezone?": "string | null",
+                    "duration_minutes?": "integer | null",
+                    "departure_timezone?": "string | null"
+                  },
+                  "outbound": {
+                    "stops?": "integer | null",
+                    "airline": {
+                      "iata?": "string | null",
+                      "name?": "string | null"
+                    },
+                    "segments?": [
+                      {
+                        "arrival_utc?": "string (date-time) | null",
+                        "origin_iata?": "string | null",
+                        "arrival_local?": "string (date-time) | null",
+                        "departure_utc?": "string (date-time) | null",
+                        "flight_number?": "string | null",
+                        "departure_local?": "string (date-time) | null",
+                        "destination_iata?": "string | null",
+                        "duration_minutes?": "integer | null"
+                      }
+                    ],
+                    "arrival_utc?": "string (date-time) | null",
+                    "arrival_local?": "string (date-time) | null",
+                    "departure_utc?": "string (date-time) | null",
+                    "departure_local?": "string (date-time) | null",
+                    "arrival_timezone?": "string | null",
+                    "duration_minutes?": "integer | null",
+                    "departure_timezone?": "string | null"
+                  },
+                  "price_usd?": "integer | null",
+                  "offer_type?": "string | null",
+                  "cabin_class?": "\"economy\" | \"premium_economy\" | \"business\" | \"first\" | null",
+                  "fingerprint": "string",
+                  "booking_token?": "string | null",
+                  "resolution_status?": "string | null"
+                }
+              ],
+              "source": "string",
+              "scraped_at": "string (date-time)",
+              "source_url?": "string | null",
+              "origin_iata": "string",
+              "return_date?": "string (date) | null",
+              "stale_after": "string (date-time)",
+              "data_confidence": "\"high\" | \"medium\" | \"low\"",
+              "destination_iata": "string"
+            },
+            "status": "\"pending\" | \"running\" | \"completed\" | \"failed\"",
+            "returned?": "integer | null",
+            "retryable?": "boolean | null",
+            "error_code?": "string | null",
+            "operation_id": "string",
+            "error_message?": "string | null",
+            "total_results?": "integer | null"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1flight-searches~1{job_id}/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flight-searches/{job_id}\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 get-flight-search --job_id <job_id>"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/flight-searches/{job_id}/resolve",
+        "slug": "resolve-flight-search-offer",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flight-searches/{job_id}/resolve",
+        "description": "Turn an unresolved offer into a complete round-trip offer with the outbound\nflight, the return flight, a confirmed price, and a booking_token. Send the\nfingerprint of the offer you want to resolve — a 12-character value included\non every offer in the search result. The confirmed price can be higher or\nlower than the price shown on the unresolved offer, because the source\nre-prices the trip when a specific return flight is selected. The difference\nis usually small, but occasionally large. If a price is going into a report\nor a booking decision, resolve the offer first. This endpoint typically\nreturns in 4-9 seconds. If the search job is still running, it returns 409\noperation_not_complete; wait for the job to complete and try again.",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Job Id",
+              "description": "Specify the flight-search job identifier returned by POST /api/v1/flight-searches. Use this value with an offer fingerprint from the job result to resolve one selected outbound into a fully substantiated round-trip offer."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1flight-searches~1{job_id}~1resolve/post/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the flight-search job identifier returned by POST /api/v1/flight-searches. Use this value with an offer fingerprint from the job result to resolve one selected outbound into a fully substantiated round-trip offer."
+          }
+        ],
+        "request_body": {
+          "fingerprint": "string"
+        },
+        "response_schema": {
+          "data": {
+            "offer": {
+              "return?": {
+                "stops?": "integer | null",
+                "airline": {
+                  "iata?": "string | null",
+                  "name?": "string | null"
+                },
+                "segments?": [
+                  {
+                    "arrival_utc?": "string (date-time) | null",
+                    "origin_iata?": "string | null",
+                    "arrival_local?": "string (date-time) | null",
+                    "departure_utc?": "string (date-time) | null",
+                    "flight_number?": "string | null",
+                    "departure_local?": "string (date-time) | null",
+                    "destination_iata?": "string | null",
+                    "duration_minutes?": "integer | null"
+                  }
+                ],
+                "arrival_utc?": "string (date-time) | null",
+                "arrival_local?": "string (date-time) | null",
+                "departure_utc?": "string (date-time) | null",
+                "departure_local?": "string (date-time) | null",
+                "arrival_timezone?": "string | null",
+                "duration_minutes?": "integer | null",
+                "departure_timezone?": "string | null"
+              },
+              "outbound": {
+                "stops?": "integer | null",
+                "airline": {
+                  "iata?": "string | null",
+                  "name?": "string | null"
+                },
+                "segments?": [
+                  {
+                    "arrival_utc?": "string (date-time) | null",
+                    "origin_iata?": "string | null",
+                    "arrival_local?": "string (date-time) | null",
+                    "departure_utc?": "string (date-time) | null",
+                    "flight_number?": "string | null",
+                    "departure_local?": "string (date-time) | null",
+                    "destination_iata?": "string | null",
+                    "duration_minutes?": "integer | null"
+                  }
+                ],
+                "arrival_utc?": "string (date-time) | null",
+                "arrival_local?": "string (date-time) | null",
+                "departure_utc?": "string (date-time) | null",
+                "departure_local?": "string (date-time) | null",
+                "arrival_timezone?": "string | null",
+                "duration_minutes?": "integer | null",
+                "departure_timezone?": "string | null"
+              },
+              "price_usd?": "integer | null",
+              "offer_type?": "string | null",
+              "cabin_class?": "\"economy\" | \"premium_economy\" | \"business\" | \"first\" | null",
+              "fingerprint": "string",
+              "booking_token?": "string | null",
+              "resolution_status?": "string | null"
+            },
+            "job_id": "string"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "present",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1flight-searches~1{job_id}~1resolve/post/requestBody",
+            "scope": "operation"
+          },
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlightSearchResolveRequest"
+              }
+            }
+          },
+          "required_provenance": "explicit"
+        },
+        "input_contract_issues": [],
+        "input_schema_definitions": {
+          "FlightSearchResolveRequest": {
+            "type": "object",
+            "title": "FlightSearchResolveRequest",
+            "required": [
+              "fingerprint"
+            ],
+            "properties": {
+              "fingerprint": {
+                "type": "string",
+                "title": "Fingerprint",
+                "maxLength": 12,
+                "minLength": 12,
+                "description": "Provide the 12-character fingerprint of one offer from GET /api/v1/flight-searches/{job_id}. The server resolves that outbound into one fully substantiated round-trip offer. Fingerprints are short by design so they can be copied reliably; the resolve call is scoped to the job that produced the offer."
+              }
+            }
+          }
+        },
+        "example_curl": "curl -X POST \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/flight-searches/{job_id}/resolve\" -H \"Authorization: Bearer <YOUR_API_KEY>\" -H \"Content-Type: application/json\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 resolve-flight-search-offer --job_id <job_id> --fingerprint <fingerprint>"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/operations/{operation_id}",
+        "slug": "get-operation",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/operations/{operation_id}",
+        "description": "Return the state of a long-running flight-search operation.",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "schema": {
+              "type": "string",
+              "title": "Operation Id",
+              "description": "Specify the operation identifier returned alongside an asynchronous flight-search job. You may send either the bare operation suffix or the full operations/... resource name; the server normalizes missing prefixes automatically. The API returns 404 if the normalized operation ID is unknown."
+            },
+            "source": {
+              "pointer": "#/paths/~1api~1v1~1operations~1{operation_id}/get/parameters/0",
+              "scope": "operation"
+            },
+            "required_provenance": "explicit",
+            "description": "Specify the operation identifier returned alongside an asynchronous flight-search job. You may send either the bare operation suffix or the full operations/... resource name; the server normalizes missing prefixes automatically. The API returns 404 if the normalized operation ID is unknown."
+          }
+        ],
+        "request_body": null,
+        "response_schema": {
+          "data": {
+            "id": "string",
+            "done": "boolean",
+            "status": "\"pending\" | \"running\" | \"completed\" | \"failed\"",
+            "progress?": {
+              "current_step?": "string | null",
+              "progress_percent?": "integer, min: 0, max: 100 | null"
+            },
+            "resource?": "string, default: operation",
+            "created_at": "string (date-time)",
+            "result_url?": "string | null",
+            "updated_at": "string (date-time)",
+            "error_message?": "string | null"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "absent",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1operations~1{operation_id}/get/requestBody",
+            "scope": "operation"
+          }
+        },
+        "input_contract_issues": [],
+        "example_curl": "curl \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/operations/{operation_id}\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 get-operation --operation_id <operation_id>"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/booking-urls",
+        "slug": "derive-booking-url",
+        "full_url": "https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/booking-urls",
+        "description": "Generate a booking URL for an offer. Send the offer's booking_token; the\nresponse contains a link to a third-party page where the trip can be booked.\nThis endpoint calls the source directly and typically returns in 2-6 seconds,\nso call it only for the offer the user actually wants to book. Booking tokens\nstart with \"bk_\", stay valid for about 30 minutes, and stop working when the\nserver restarts. An expired or unknown token returns 410\nbooking_token_expired; run a new search (and resolve, for round trips) to get\na fresh token. Prices on the booking page come from individual vendors and\ncan differ somewhat from the confirmed offer price.",
+        "parameters": [],
+        "request_body": {
+          "booking_token": "string"
+        },
+        "response_schema": {
+          "data": {
+            "booking_url": "string"
+          },
+          "meta": {
+            "cache?": {
+              "hit": "boolean",
+              "ttl_seconds": "integer"
+            },
+            "resource": "string",
+            "returned?": "integer | null",
+            "request_id?": "string",
+            "sources_used?": [
+              "string"
+            ],
+            "total_results?": "integer | null",
+            "data_freshness?": "string (date-time) | null",
+            "processing_time_ms": "integer"
+          },
+          "warnings?": [
+            {
+              "code": "string",
+              "source": "string",
+              "message": "string"
+            }
+          ]
+        },
+        "openapi_version": "3.1.0",
+        "request_body_contract": {
+          "status": "present",
+          "source": {
+            "pointer": "#/paths/~1api~1v1~1booking-urls/post/requestBody",
+            "scope": "operation"
+          },
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingUrlRequest"
+              }
+            }
+          },
+          "required_provenance": "explicit"
+        },
+        "input_contract_issues": [],
+        "input_schema_definitions": {
+          "BookingUrlRequest": {
+            "type": "object",
+            "title": "BookingUrlRequest",
+            "required": [
+              "booking_token"
+            ],
+            "properties": {
+              "booking_token": {
+                "type": "string",
+                "title": "Booking Token",
+                "minLength": 1,
+                "description": "Provide the bk_-prefixed booking_token returned with a PriceOffer from a prior flight-search or resolve result. Send the 19-character value verbatim. Tokens are valid for about 30 minutes from issuance and are invalidated by server restarts. Expired or unknown tokens return 410 with code booking_token_expired; values that do not match the issued format return 400 with code invalid_booking_token. The resulting booking page lists live per-vendor prices for the same flights which may differ modestly from the quote carried on the resolved offer."
+              }
+            }
+          }
+        },
+        "example_curl": "curl -X POST \"https://d1vrh75868.execute-api.us-east-2.amazonaws.com/api/v1/booking-urls\" -H \"Authorization: Bearer <YOUR_API_KEY>\" -H \"Content-Type: application/json\"",
+        "example_cli": "agent-data call bd63936c-8611-45a8-8ad8-083aa4c51aa9 derive-booking-url --booking_token <booking_token>"
+      }
+    ]
+  }
+}

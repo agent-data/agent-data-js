@@ -1,0 +1,523 @@
+{
+  "observed_at": "2026-11-17T20:02:30.827Z",
+  "path": "/api/v1/marketplace/listings/linkedin-com/docs",
+  "status": 200,
+  "body": {
+    "listing": {
+      "id": "100f6972-a040-4884-9028-6267ab22c30a",
+      "name": "LinkedIn Public Profile API",
+      "description": "Read-only live access to public LinkedIn profiles, activity, and public job postings. Job search and detail fields are limited to what LinkedIn exposes in unauthenticated HTML; LinkedIn may require sign-in or block a serving HTTP request.",
+      "short_description": "Live public LinkedIn profiles, activity, and job postings over HTTP."
+    },
+    "health": {
+      "status": "live",
+      "last_verified_at": "2026-11-01T12:11:52.345Z"
+    },
+    "api": {
+      "base_url": "https://api.agent-data.dev/linkedin-com",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/v1/jobs/search",
+          "slug": "search-jobs",
+          "full_url": "https://api.agent-data.dev/linkedin-com/v1/jobs/search",
+          "description": "Search live public LinkedIn job cards with bounded offset pagination.",
+          "parameters": [
+            {
+              "name": "keywords",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "schema": {
+                "description": "Keyword phrase used by LinkedIn's public job search.",
+                "examples": [
+                  "software engineer",
+                  "data scientist"
+                ],
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Keywords",
+                "type": "string"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1search/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Keyword phrase used by LinkedIn's public job search.",
+              "examples": [
+                "software engineer",
+                "data scientist"
+              ]
+            },
+            {
+              "name": "location",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "schema": {
+                "description": "Location phrase used by LinkedIn's public job search.",
+                "examples": [
+                  "Seattle",
+                  "New York"
+                ],
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Location",
+                "type": "string"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1search/get/parameters/1",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Location phrase used by LinkedIn's public job search.",
+              "examples": [
+                "Seattle",
+                "New York"
+              ]
+            },
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "type": "integer, min: 1, max: 60, default: 10",
+              "schema": {
+                "default": 10,
+                "description": "Number of records to return from the public result window.",
+                "examples": [
+                  10,
+                  25
+                ],
+                "maximum": 60,
+                "minimum": 1,
+                "title": "Limit",
+                "type": "integer"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1search/get/parameters/2",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Number of records to return from the public result window.",
+              "examples": [
+                10,
+                25
+              ]
+            },
+            {
+              "name": "offset",
+              "in": "query",
+              "required": false,
+              "type": "integer, min: 0, max: 60, default: 0",
+              "schema": {
+                "default": 0,
+                "description": "Zero-based offset within LinkedIn's currently exposed public result window.",
+                "examples": [
+                  0,
+                  10
+                ],
+                "maximum": 60,
+                "minimum": 0,
+                "title": "Offset",
+                "type": "integer"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1search/get/parameters/3",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Zero-based offset within LinkedIn's currently exposed public result window.",
+              "examples": [
+                0,
+                10
+              ]
+            },
+            {
+              "name": "early_applicant",
+              "in": "query",
+              "required": false,
+              "type": "boolean, default: false",
+              "schema": {
+                "default": false,
+                "description": "Request LinkedIn's observed early-applicant filter.",
+                "examples": [
+                  false,
+                  true
+                ],
+                "title": "Early Applicant",
+                "type": "boolean"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1search/get/parameters/4",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Request LinkedIn's observed early-applicant filter.",
+              "examples": [
+                false,
+                true
+              ]
+            },
+            {
+              "name": "easy_apply",
+              "in": "query",
+              "required": false,
+              "type": "boolean, default: false",
+              "schema": {
+                "default": false,
+                "description": "Request LinkedIn's observed Easy Apply filter.",
+                "examples": [
+                  false,
+                  true
+                ],
+                "title": "Easy Apply",
+                "type": "boolean"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1search/get/parameters/5",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Request LinkedIn's observed Easy Apply filter.",
+              "examples": [
+                false,
+                true
+              ]
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "items": [
+              {
+                "employer": "string",
+                "job_id": "string",
+                "job_url": "string (uri)",
+                "location": "string",
+                "posted_at": "string",
+                "posted_time?": "string | null",
+                "summary?": "string | null",
+                "title": "string"
+              }
+            ],
+            "keywords": "string",
+            "limit": "integer",
+            "location": "string",
+            "next_offset?": "integer | null",
+            "offset": "integer",
+            "total_hint?": "string | null"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1jobs~1search/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/linkedin-com/v1/jobs/search\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+          "example_cli": "agent-data call linkedin-com search-jobs --keywords \"software engineer\" --location Seattle --limit 5 --offset 0 --early_applicant false --easy_apply false"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/jobs/{job_ref}",
+          "slug": "get-job-details",
+          "full_url": "https://api.agent-data.dev/linkedin-com/v1/jobs/{job_ref}",
+          "description": "Fetch live public details for one LinkedIn job posting.",
+          "parameters": [
+            {
+              "name": "job_ref",
+              "in": "path",
+              "required": true,
+              "type": "string",
+              "schema": {
+                "description": "Numeric LinkedIn job ID or public /jobs/view/<id> URL. URL values may be URL-encoded by the caller.",
+                "examples": [
+                  "4455931376",
+                  "https://www.linkedin.com/jobs/view/software-development-engineer-aws-iam-distributed-database-system-at-amazon-web-services-aws-4455931376/"
+                ],
+                "minLength": 1,
+                "title": "Job Ref",
+                "type": "string"
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1jobs~1{job_ref}/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Numeric LinkedIn job ID or public /jobs/view/<id> URL. URL values may be URL-encoded by the caller.",
+              "examples": [
+                "4455931376",
+                "https://www.linkedin.com/jobs/view/software-development-engineer-aws-iam-distributed-database-system-at-amazon-web-services-aws-4455931376/"
+              ]
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "application_url?": "string (uri) | null",
+            "compensation?": "object | string | integer | number | null",
+            "description": "string",
+            "employer?": "string | null",
+            "employment_type?": "string | null",
+            "experience_months?": "integer | null",
+            "job_id": "string",
+            "job_url": "string (uri)",
+            "location?": "string | null",
+            "posted_at?": "string | null",
+            "seniority?": "string | null",
+            "title": "string"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1jobs~1{job_ref}/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/linkedin-com/v1/jobs/{job_ref}\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+          "example_cli": "agent-data call linkedin-com get-job-details --job_ref 4455931376"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/profiles/details",
+          "slug": "get-profile-details",
+          "full_url": "https://api.agent-data.dev/linkedin-com/v1/profiles/details",
+          "description": "Fetch live public profile details from LinkedIn's public HTML.",
+          "parameters": [
+            {
+              "name": "profile",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "schema": {
+                "description": "LinkedIn /in/<identifier> URL or profile identifier.",
+                "minLength": 1,
+                "title": "Profile",
+                "type": "string"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1profiles~1details/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "LinkedIn /in/<identifier> URL or profile identifier."
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "about?": "string | null",
+            "current_company?": "string | null",
+            "current_role?": "string | null",
+            "education?": [
+              {
+                "date_range?": "string | null",
+                "degree?": "string | null",
+                "school": "string"
+              }
+            ],
+            "headline?": "string | null",
+            "location?": "string | null",
+            "name": "string",
+            "profile_url": "string (uri)",
+            "work_experience?": [
+              {
+                "company?": "string | null",
+                "date_range?": "string | null",
+                "location?": "string | null",
+                "role?": "string | null"
+              }
+            ]
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1profiles~1details/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/linkedin-com/v1/profiles/details\" -H \"Authorization: Bearer <YOUR_API_KEY>\""
+        },
+        {
+          "method": "GET",
+          "path": "/v1/profiles/activity",
+          "slug": "get-profile-activity",
+          "full_url": "https://api.agent-data.dev/linkedin-com/v1/profiles/activity",
+          "description": "Fetch a cursor-paged slice of public profile activity from LinkedIn's public HTML.",
+          "parameters": [
+            {
+              "name": "profile",
+              "in": "query",
+              "required": true,
+              "type": "string",
+              "schema": {
+                "description": "LinkedIn /in/<identifier> URL or profile identifier.",
+                "minLength": 1,
+                "title": "Profile",
+                "type": "string"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1profiles~1activity/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "LinkedIn /in/<identifier> URL or profile identifier."
+            },
+            {
+              "name": "cursor",
+              "in": "query",
+              "required": false,
+              "type": "string | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Opaque cursor returned as next_cursor for the next page.",
+                "title": "Cursor"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1profiles~1activity/get/parameters/1",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Opaque cursor returned as next_cursor for the next page."
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "items": [
+              {
+                "activity_id": "string",
+                "activity_type": "string",
+                "activity_url": "string (uri)",
+                "author_name": "string",
+                "author_profile_url": "string (uri)",
+                "published_at": "string",
+                "text": "string"
+              }
+            ],
+            "next_cursor?": "string | null"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1profiles~1activity/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/linkedin-com/v1/profiles/activity\" -H \"Authorization: Bearer <YOUR_API_KEY>\""
+        }
+      ]
+    }
+  }
+}

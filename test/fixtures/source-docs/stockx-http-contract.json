@@ -1,0 +1,684 @@
+{
+  "name": "stockx-http-contract",
+  "capturedAt": "2026-11-23T06:07:06.520Z",
+  "durationMs": 408,
+  "request": "curl --fail-with-body \\\n  'https://agent-data.motie.dev/api/v1/marketplace/listings/stockx-com/docs' \\\n  -H \"Authorization: Bearer $AGENT_DATA_API_KEY\"",
+  "response": {
+    "listing": {
+      "id": "42338ad3-fa01-4b3a-901f-a9aecf2a027a",
+      "name": "StockX Public Product API",
+      "description": "Read-only, live access to StockX public product discovery. Search and category results preserve StockX product identity, variants, media, traits, market snapshots, contextual filters, source totals, and pagination. Product lookup is a separate caller-invoked request and matches a canonical urlKey in the public search result. StockX product pages themselves may return a Cloudflare challenge to HTTP clients; the lookup operation documents its search-result adaptation rather than fabricating detail-only fields. Buying, selling, login, offers, and other mutations are excluded.",
+      "short_description": "Live read-only StockX product search, categories, filters, market snapshots, and product lookup."
+    },
+    "api": {
+      "base_url": "https://api.agent-data.dev/stockx-com",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/v1/categories",
+          "slug": "categories",
+          "full_url": "https://api.agent-data.dev/stockx-com/v1/categories",
+          "description": "Returns the category/menu choices exposed by StockX's public homepage. Use the returned `slug` as the `category` input to the product search operation. The returned `url` is the source canonical link and is also accepted; non-category menu entries are not returned as category choices. The menu is live and may change.",
+          "parameters": [],
+          "request_body": null,
+          "response_schema": {
+            "categories": [
+              {
+                "name": "string",
+                "slug": "string",
+                "textColor?": "string, default: ",
+                "type": "string",
+                "url": "string",
+                "urlType": "string"
+              }
+            ],
+            "returned_count": "integer",
+            "source_url": "string"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1categories/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/stockx-com/v1/categories\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+          "example_cli": "agent-data call stockx-com categories"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/products",
+          "slug": "products",
+          "full_url": "https://api.agent-data.dev/stockx-com/v1/products",
+          "description": "Retrieves one StockX public search/category page. `query` is StockX free-text search; `category` is a StockX category slug such as `sneakers` or `trading-cards`; when both are supplied StockX applies both filters. `sort` is passed to StockX unchanged (observed values include `most-active`). Repeat the `filter` input using the source form `id=value` (for example `brand=nike` or `mens-shoe-size=US M 10`); the response echoes StockX's applied filter IDs and values. Use the contextual `filters` object and `/v1/products/options` to discover source IDs, accepted values, bounds, defaults, and selection rules. Results are the source's ranked page, not a locally filtered subset. `source_total` is StockX's declared total and may be capped. StockX currently returns about 40 results per page and may include non-product edges; the API returns only structured Product nodes and reports the actual returned count.",
+          "parameters": [
+            {
+              "name": "query",
+              "in": "query",
+              "required": false,
+              "type": "string | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Optional StockX free-text product search, preserved as source input.",
+                "examples": [
+                  "nike"
+                ],
+                "title": "Query"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Optional StockX free-text product search, preserved as source input.",
+              "examples": [
+                "nike"
+              ]
+            },
+            {
+              "name": "category",
+              "in": "query",
+              "required": false,
+              "type": "string | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Optional StockX category slug from `/v1/categories`, for example `sneakers`.",
+                "examples": [
+                  "sneakers"
+                ],
+                "title": "Category"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products/get/parameters/1",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Optional StockX category slug from `/v1/categories`, for example `sneakers`.",
+              "examples": [
+                "sneakers"
+              ]
+            },
+            {
+              "name": "sort",
+              "in": "query",
+              "required": false,
+              "type": "string | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Optional StockX sort key returned by `/v1/products/options`; observed example: `most-active`.",
+                "examples": [
+                  "most-active"
+                ],
+                "title": "Sort"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products/get/parameters/2",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Optional StockX sort key returned by `/v1/products/options`; observed example: `most-active`.",
+              "examples": [
+                "most-active"
+              ]
+            },
+            {
+              "name": "filter",
+              "in": "query",
+              "required": false,
+              "type": "array | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Repeatable source filter expression `id=value`; use IDs and values returned by `/v1/products/options`, for example `brand=nike` or `mens-shoe-size=US M 10`.",
+                "examples": [
+                  "brand=nike",
+                  "mens-shoe-size=US M 10"
+                ],
+                "title": "Filter"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products/get/parameters/3",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Repeatable source filter expression `id=value`; use IDs and values returned by `/v1/products/options`, for example `brand=nike` or `mens-shoe-size=US M 10`.",
+              "examples": [
+                "brand=nike",
+                "mens-shoe-size=US M 10"
+              ]
+            },
+            {
+              "name": "page",
+              "in": "query",
+              "required": false,
+              "type": "integer, min: 1, default: 1",
+              "schema": {
+                "default": 1,
+                "description": "One-based StockX result page. Continue until the returned page count is exhausted.",
+                "examples": [
+                  1,
+                  2
+                ],
+                "minimum": 1,
+                "title": "Page",
+                "type": "integer"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products/get/parameters/4",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "One-based StockX result page. Continue until the returned page count is exhausted.",
+              "examples": [
+                1,
+                2
+              ]
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "applied_filters": [
+              "object"
+            ],
+            "applied_settings?": "object",
+            "category": "string | null",
+            "filter_inputs": [
+              "string"
+            ],
+            "filters": "object",
+            "items": [
+              {
+                "brand?": "string | null",
+                "browseVerticals?": [
+                  "string"
+                ],
+                "categories?": "object | null",
+                "condition?": "string | null",
+                "conditions?": "object | null",
+                "description?": "string | null",
+                "gender?": "string | null",
+                "id": "string",
+                "listingType?": "string | null",
+                "market?": "object | null",
+                "market_summary?": {
+                  "askServiceLevels?": "object",
+                  "country": "string",
+                  "currency": "string",
+                  "highestBid?": {
+                    "amount": "number | null",
+                    "inventoryType?": "string | null",
+                    "updatedAt?": "string | null"
+                  },
+                  "lastSale?": {
+                    "amount": "number | null",
+                    "inventoryType?": "string | null",
+                    "updatedAt?": "string | null"
+                  },
+                  "lowestAsk?": {
+                    "amount": "number | null",
+                    "inventoryType?": "string | null",
+                    "updatedAt?": "string | null"
+                  },
+                  "market": "string",
+                  "price_scope?": "string, default: product_market_snapshot",
+                  "processingFees?": "object",
+                  "statistics?": {
+                    "annual?": {
+                      "amount?": "number | null",
+                      "averagePrice?": "number | null",
+                      "pricePremium?": "number | null",
+                      "salesCount?": "integer | null",
+                      "volatility?": "number | null"
+                    },
+                    "last72Hours?": {
+                      "amount?": "number | null",
+                      "averagePrice?": "number | null",
+                      "pricePremium?": "number | null",
+                      "salesCount?": "integer | null",
+                      "volatility?": "number | null"
+                    },
+                    "last90Days?": {
+                      "amount?": "number | null",
+                      "averagePrice?": "number | null",
+                      "pricePremium?": "number | null",
+                      "salesCount?": "integer | null",
+                      "volatility?": "number | null"
+                    },
+                    "lastSale?": {
+                      "amount?": "number | null",
+                      "averagePrice?": "number | null",
+                      "pricePremium?": "number | null",
+                      "salesCount?": "integer | null",
+                      "volatility?": "number | null"
+                    }
+                  }
+                },
+                "media?": "object | null",
+                "model?": "string | null",
+                "name?": "string | null",
+                "primaryCategory?": "string | null",
+                "productCategory?": "string | null",
+                "source_record": "object",
+                "title": "string",
+                "traits?": [
+                  "object"
+                ],
+                "urlKey": "string",
+                "uuid?": "string | null",
+                "variants?": [
+                  {
+                    "id": "string",
+                    "information_status?": "string, default: identifier_only_in_discovery",
+                    "prices?": "object | null",
+                    "sizeLabel?": "string | null"
+                  }
+                ]
+              }
+            ],
+            "page": "integer",
+            "page_count": "integer | null",
+            "page_size": "integer | null",
+            "query": "string | null",
+            "query_id": "string | null",
+            "requested_settings?": "object",
+            "returned_count": "integer",
+            "sort": "object | null",
+            "source_total": "integer | null",
+            "source_url": "string"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1products/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/stockx-com/v1/products\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+          "example_cli": "agent-data call stockx-com products --query \"New Balance 990v6\" --page 1"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/products/options",
+          "slug": "products-options",
+          "full_url": "https://api.agent-data.dev/stockx-com/v1/products/options",
+          "description": "Returns live StockX sort choices and query/category-specific filters. Each option preserves source IDs, labels, accepted values, defaults when exposed, range units and bounds, raw values, and selection rules. Pass returned sort IDs and filter `id=value` expressions unchanged to `/v1/products`. Range definitions are discoverable but marked unsupported until their source transport encoding is verified; unsupported settings are rejected.",
+          "parameters": [
+            {
+              "name": "query",
+              "in": "query",
+              "required": false,
+              "type": "string | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Optional StockX semantic free-text query used to scope options.",
+                "examples": [
+                  "New Balance 990v6"
+                ],
+                "title": "Query"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products~1options/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Optional StockX semantic free-text query used to scope options.",
+              "examples": [
+                "New Balance 990v6"
+              ]
+            },
+            {
+              "name": "category",
+              "in": "query",
+              "required": false,
+              "type": "string | null",
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Optional StockX category slug or exact category URL used to scope options.",
+                "examples": [
+                  "sneakers"
+                ],
+                "title": "Category"
+              },
+              "serialization": {
+                "openapi_version": "3.1.0",
+                "style": "form",
+                "explode": true,
+                "allowReserved": false,
+                "provenance": {
+                  "style": "openapi_default",
+                  "explode": "openapi_default",
+                  "allowReserved": "openapi_default"
+                }
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products~1options/get/parameters/1",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Optional StockX category slug or exact category URL used to scope options.",
+              "examples": [
+                "sneakers"
+              ]
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "category": "string | null",
+            "filters": [
+              {
+                "accepted_values?": [
+                  "string"
+                ],
+                "default?": "string | null",
+                "id": "string",
+                "label": "string",
+                "maximum?": "object | null",
+                "minimum?": "object | null",
+                "options?": [
+                  "object"
+                ],
+                "range_unit?": "string | null",
+                "selected_maximum?": "object | null",
+                "selected_minimum?": "object | null",
+                "selection_rule": "string",
+                "supported_for_search?": "boolean, default: true",
+                "type": "string",
+                "value_encoding?": "string | null"
+              }
+            ],
+            "query": "string | null",
+            "sort": [
+              {
+                "accepted_values?": [
+                  "string"
+                ],
+                "default?": "string | null",
+                "id": "string",
+                "label": "string",
+                "maximum?": "object | null",
+                "minimum?": "object | null",
+                "options?": [
+                  "object"
+                ],
+                "range_unit?": "string | null",
+                "selected_maximum?": "object | null",
+                "selected_minimum?": "object | null",
+                "selection_rule": "string",
+                "supported_for_search?": "boolean, default: true",
+                "type": "string",
+                "value_encoding?": "string | null"
+              }
+            ],
+            "source_url": "string"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1products~1options/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/stockx-com/v1/products/options\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+          "example_cli": "agent-data call stockx-com products-options --query \"New Balance 990v6\" --category sneakers"
+        },
+        {
+          "method": "GET",
+          "path": "/v1/products/{url_key}",
+          "slug": "products-by-url-key",
+          "full_url": "https://api.agent-data.dev/stockx-com/v1/products/{url_key}",
+          "description": "Performs a separate public StockX search request and returns the exact Product node whose canonical `urlKey` equals the path value. Pass `url_key` unchanged from a product returned by `/v1/products`. This is intentionally not hidden per-result enrichment. The response's `retrieval_mode` identifies the source-supported search-result adaptation because direct StockX product-page HTTP retrieval can be challenged; no detail-only value is invented.",
+          "parameters": [
+            {
+              "name": "url_key",
+              "in": "path",
+              "required": true,
+              "type": "string",
+              "schema": {
+                "description": "Canonical StockX product urlKey returned by `/v1/products`.",
+                "examples": [
+                  "nike-mind-001-slide-black-chrome"
+                ],
+                "title": "Url Key",
+                "type": "string"
+              },
+              "source": {
+                "pointer": "#/paths/~1v1~1products~1{url_key}/get/parameters/0",
+                "scope": "operation"
+              },
+              "required_provenance": "explicit",
+              "description": "Canonical StockX product urlKey returned by `/v1/products`.",
+              "examples": [
+                "nike-mind-001-slide-black-chrome"
+              ]
+            }
+          ],
+          "request_body": null,
+          "response_schema": {
+            "lookup": "string",
+            "product": {
+              "brand?": "string | null",
+              "browseVerticals?": [
+                "string"
+              ],
+              "categories?": "object | null",
+              "condition?": "string | null",
+              "conditions?": "object | null",
+              "description?": "string | null",
+              "gender?": "string | null",
+              "id": "string",
+              "listingType?": "string | null",
+              "market?": "object | null",
+              "market_summary?": {
+                "askServiceLevels?": "object",
+                "country": "string",
+                "currency": "string",
+                "highestBid?": {
+                  "amount": "number | null",
+                  "inventoryType?": "string | null",
+                  "updatedAt?": "string | null"
+                },
+                "lastSale?": {
+                  "amount": "number | null",
+                  "inventoryType?": "string | null",
+                  "updatedAt?": "string | null"
+                },
+                "lowestAsk?": {
+                  "amount": "number | null",
+                  "inventoryType?": "string | null",
+                  "updatedAt?": "string | null"
+                },
+                "market": "string",
+                "price_scope?": "string, default: product_market_snapshot",
+                "processingFees?": "object",
+                "statistics?": {
+                  "annual?": {
+                    "amount?": "number | null",
+                    "averagePrice?": "number | null",
+                    "pricePremium?": "number | null",
+                    "salesCount?": "integer | null",
+                    "volatility?": "number | null"
+                  },
+                  "last72Hours?": {
+                    "amount?": "number | null",
+                    "averagePrice?": "number | null",
+                    "pricePremium?": "number | null",
+                    "salesCount?": "integer | null",
+                    "volatility?": "number | null"
+                  },
+                  "last90Days?": {
+                    "amount?": "number | null",
+                    "averagePrice?": "number | null",
+                    "pricePremium?": "number | null",
+                    "salesCount?": "integer | null",
+                    "volatility?": "number | null"
+                  },
+                  "lastSale?": {
+                    "amount?": "number | null",
+                    "averagePrice?": "number | null",
+                    "pricePremium?": "number | null",
+                    "salesCount?": "integer | null",
+                    "volatility?": "number | null"
+                  }
+                }
+              },
+              "media?": "object | null",
+              "model?": "string | null",
+              "name?": "string | null",
+              "primaryCategory?": "string | null",
+              "productCategory?": "string | null",
+              "source_record": "object",
+              "title": "string",
+              "traits?": [
+                "object"
+              ],
+              "urlKey": "string",
+              "uuid?": "string | null",
+              "variants?": [
+                {
+                  "id": "string",
+                  "information_status?": "string, default: identifier_only_in_discovery",
+                  "prices?": "object | null",
+                  "sizeLabel?": "string | null"
+                }
+              ]
+            },
+            "retrieval_mode": "string",
+            "source_url": "string"
+          },
+          "openapi_version": "3.1.0",
+          "request_body_contract": {
+            "status": "absent",
+            "source": {
+              "pointer": "#/paths/~1v1~1products~1{url_key}/get/requestBody",
+              "scope": "operation"
+            }
+          },
+          "input_contract_issues": [],
+          "example_curl": "curl \"https://api.agent-data.dev/stockx-com/v1/products/{url_key}\" -H \"Authorization: Bearer <YOUR_API_KEY>\"",
+          "example_cli": "agent-data call stockx-com products-by-url-key --url_key new-balance-990v6-grey"
+        }
+      ]
+    }
+  },
+  "evidenceOmissions": [],
+  "rawCapture": {
+    "sha256": "fa8623c0aed622b67c5df1f6175e6db94f9b3406d7cd6fcae37436a9423a06b8",
+    "bytes": 27848
+  }
+}

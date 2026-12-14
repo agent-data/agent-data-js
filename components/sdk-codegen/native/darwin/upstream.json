@@ -1,0 +1,8 @@
+{
+  "version": "1.41.0",
+  "archive": "oasdiff_1.41.0_darwin_all.tar.gz",
+  "archiveSha256": "0452671a98a290ab7c5e49b274fdc77b34c5cdb595b4305cfdb64ae011f7f1ee",
+  "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.41.0/oasdiff_1.41.0_darwin_all.tar.gz",
+  "bytes": 13856718,
+  "sourceCommit": "33c3366e92be502a27bb412638dbbeab6db7ccf6"
+}

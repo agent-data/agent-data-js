@@ -1,0 +1,25 @@
+{
+  "provenance": {
+    "source": "Local job submission through the HTTP API with a local caller and PostgreSQL. The workflow service was unavailable. The capture omits the private revision and local endpoint.",
+    "observedSearchId": "87a40112-746b-4117-a5ca-438a7d2fb7c2"
+  },
+  "request": {
+    "method": "POST",
+    "url": "/api/v1/find/jobs/searches",
+    "body": {
+      "keywords": "software engineer",
+      "location": "London, United Kingdom"
+    }
+  },
+  "response": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "job_search_submission_unconfirmed",
+        "message": "Job submission could not be confirmed. Recover this search with its ID or the same submission key.",
+        "searchId": "87a40112-746b-4117-a5ca-438a7d2fb7c2"
+      }
+    }
+  },
+  "elapsedMs": 39.451208000000065
+}

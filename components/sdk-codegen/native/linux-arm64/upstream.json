@@ -1,0 +1,8 @@
+{
+  "version": "1.41.0",
+  "archive": "oasdiff_1.41.0_linux_arm64.tar.gz",
+  "archiveSha256": "8d4b8ddd467440885675db918e229ab8db330111c6428eb864e7eb766a7f4071",
+  "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.41.0/oasdiff_1.41.0_linux_arm64.tar.gz",
+  "bytes": 6369032,
+  "sourceCommit": "33c3366e92be502a27bb412638dbbeab6db7ccf6"
+}

@@ -1,0 +1,198 @@
+{
+  "version": 2,
+  "query": "Hacker News stories and discussions",
+  "status": "ok",
+  "direct": {
+    "listings": [],
+    "total": 0,
+    "categories": [
+      {
+        "count": 0,
+        "value": "business",
+        "label": "Business"
+      },
+      {
+        "count": 0,
+        "value": "finance",
+        "label": "Finance"
+      },
+      {
+        "count": 0,
+        "value": "games",
+        "label": "Games"
+      },
+      {
+        "count": 0,
+        "value": "health",
+        "label": "Health"
+      },
+      {
+        "count": 0,
+        "value": "other",
+        "label": "Other"
+      },
+      {
+        "count": 0,
+        "value": "real_estate",
+        "label": "Real estate"
+      },
+      {
+        "count": 0,
+        "value": "research",
+        "label": "Research"
+      },
+      {
+        "count": 0,
+        "value": "shopping",
+        "label": "Shopping"
+      },
+      {
+        "count": 0,
+        "value": "social_and_video",
+        "label": "Social & video"
+      },
+      {
+        "count": 0,
+        "value": "sports",
+        "label": "Sports"
+      },
+      {
+        "count": 0,
+        "value": "weather",
+        "label": "Weather"
+      }
+    ],
+    "query_total": 0,
+    "status": "ok",
+    "pagination": {
+      "limit": 1,
+      "offset": 0,
+      "count": 0,
+      "has_more": false
+    }
+  },
+  "related": {
+    "listings": [
+      {
+        "id": "9d3aab88-1bc4-410e-97ea-3e4c01ddbfbe",
+        "name": "lobste.rs API",
+        "tags": [
+          "lobsters",
+          "stories",
+          "comments",
+          "news",
+          "read-only"
+        ],
+        "handle": "lobste-rs",
+        "health": {
+          "status": "passed",
+          "label": "Latest check passed",
+          "monitoring_mode": "individual",
+          "cohort_coverage": null,
+          "initial_verification_at": "2026-11-01T12:18:01.227Z",
+          "version_status": "current",
+          "checked_at": "2026-11-23T04:33:13.809Z",
+          "last_verified_at": "2026-11-01T12:18:01.227Z",
+          "coverage": "complete",
+          "explanation": "The recorded checks passed.",
+          "counts": {
+            "passed": 3,
+            "failed": 0,
+            "untested": 0,
+            "inconclusive": 0
+          },
+          "routes": [
+            {
+              "endpoint": "GET /v1/stories/newest",
+              "status": "passed",
+              "checked_at": "2026-11-23T04:32:49.738Z"
+            },
+            {
+              "endpoint": "GET /v1/stories/{story_id}",
+              "status": "passed",
+              "checked_at": "2026-11-23T04:32:58.073Z"
+            },
+            {
+              "endpoint": "GET /v1/stories/{story_id}/comments",
+              "status": "passed",
+              "checked_at": "2026-11-23T04:33:13.809Z"
+            }
+          ]
+        },
+        "category": "social_and_video",
+        "published_at": "2026-09-22T19:53:56.914Z",
+        "endpoint_count": 3,
+        "source_hostname": "lobste.rs",
+        "catalog_category": "social_and_video",
+        "confidence_score": 0.7380964003858923,
+        "short_description": "Live Lobsters newest stories, details, comments, pagination, and incremental checkpoints."
+      }
+    ],
+    "total": 558,
+    "categories": [
+      {
+        "count": 54,
+        "value": "business",
+        "label": "Business"
+      },
+      {
+        "count": 23,
+        "value": "finance",
+        "label": "Finance"
+      },
+      {
+        "count": 2,
+        "value": "games",
+        "label": "Games"
+      },
+      {
+        "count": 13,
+        "value": "health",
+        "label": "Health"
+      },
+      {
+        "count": 70,
+        "value": "other",
+        "label": "Other"
+      },
+      {
+        "count": 4,
+        "value": "real_estate",
+        "label": "Real estate"
+      },
+      {
+        "count": 14,
+        "value": "research",
+        "label": "Research"
+      },
+      {
+        "count": 353,
+        "value": "shopping",
+        "label": "Shopping"
+      },
+      {
+        "count": 13,
+        "value": "social_and_video",
+        "label": "Social & video"
+      },
+      {
+        "count": 10,
+        "value": "sports",
+        "label": "Sports"
+      },
+      {
+        "count": 2,
+        "value": "weather",
+        "label": "Weather"
+      }
+    ],
+    "query_total": 558,
+    "status": "ok",
+    "pagination": {
+      "limit": 1,
+      "offset": 1,
+      "count": 1,
+      "has_more": true
+    }
+  }
+}

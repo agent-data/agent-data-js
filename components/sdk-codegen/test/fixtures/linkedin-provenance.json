@@ -1,0 +1,15 @@
+{
+  "form": "Public derivatives of the recorded HTTP responses. Profile and cursor examples, Content-Length and ETag omitted. File sizes and digests cover the public JSON files. Body digests cover the UTF-8 bytes of bodyText.",
+  "files": {
+    "linkedin-spec.json": {
+      "bytes": 18271,
+      "sha256": "e47213d193ed8d81d092a32f757bbb6d515e75fda5dcd761404ed8959b2d297a",
+      "bodySha256": "c2ae01b7b72edd7e8d12efb8586834c9a803e4422af912df6c04e0bc13d49296"
+    },
+    "linkedin-metadata.json": {
+      "bytes": 14917,
+      "sha256": "d747d7ab83e67b5dc6f7a36e10b76a00a72ee168aee75067827063b148e57e8a",
+      "bodySha256": "47041e4c21b30941435cedeeaf6146f77fb7c2eb56a518de1e86a2cd0da5d242"
+    }
+  }
+}

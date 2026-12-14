@@ -1,0 +1,32 @@
+{
+  "name": "@agent-data/oasdiff-win32-x64",
+  "version": "1.41.0",
+  "description": "Unmodified official oasdiff 1.41.0 executable for win32-x64",
+  "license": "Apache-2.0",
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "preferUnplugged": true,
+  "files": [
+    "oasdiff",
+    "oasdiff.exe",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES",
+    "upstream.json"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agent-data/agent-data-js.git",
+    "directory": "components/sdk-codegen/native/win32-x64"
+  },
+  "homepage": "https://github.com/agent-data/agent-data-js/tree/main/components/sdk-codegen/native",
+  "bugs": {
+    "url": "https://github.com/agent-data/agent-data-js/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

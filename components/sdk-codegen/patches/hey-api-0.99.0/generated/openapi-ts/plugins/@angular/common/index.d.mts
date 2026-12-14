@@ -1,0 +1,1 @@
+import { AngularCommonPlugin } from "./types.mjs";

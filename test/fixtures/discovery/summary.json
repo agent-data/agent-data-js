@@ -1,0 +1,202 @@
+{
+  "started": "2026-11-23T05:38:40.931Z",
+  "completed": "2026-11-23T05:38:45.285Z",
+  "npm": {
+    "version": "0.14.0",
+    "engines": {
+      "node": ">=22.20.0"
+    },
+    "integrity": "sha512-eho8GcFDLofEwhLmcgmLpQRP1IuyJaFFsD4deF+N6KXH4zrJgGLg8vA1wk3wpJka9b+fahGGt1mDsmasmrNMBA=="
+  },
+  "requests": [
+    {
+      "name": "search-first",
+      "path": "/api/v2/marketplace/search?q=Hacker%20News%20stories%20and%20discussions&limit=1",
+      "status": 200,
+      "bytes": 3232,
+      "duration_ms": 725
+    },
+    {
+      "name": "search-http-offset",
+      "path": "/api/v2/marketplace/search?q=Hacker%20News%20stories%20and%20discussions&limit=1&offset=1",
+      "status": 200,
+      "bytes": 3232,
+      "duration_ms": 560
+    },
+    {
+      "name": "search-next",
+      "path": "/api/v2/marketplace/search?q=Hacker%20News%20stories%20and%20discussions&limit=1&related_offset=1",
+      "status": 200,
+      "bytes": 2646,
+      "duration_ms": 370
+    },
+    {
+      "name": "search-direct",
+      "path": "/api/v2/marketplace/search?q=Hacker%20News%20stories%20and%20discussions&limit=1&groups=direct",
+      "status": 200,
+      "bytes": 799,
+      "duration_ms": 45
+    },
+    {
+      "name": "search-scope",
+      "path": "/api/v2/marketplace/search?q=Hacker%20News%20stories%20and%20discussions&limit=1&groups=direct&api_ids=news-ycombinator-com",
+      "status": 200,
+      "bytes": 317,
+      "duration_ms": 48
+    },
+    {
+      "name": "hn-contract",
+      "path": "/api/v1/marketplace/listings/news-ycombinator-com/docs",
+      "status": 200,
+      "bytes": 33092,
+      "duration_ms": 1101
+    }
+  ],
+  "cli": [
+    {
+      "name": "version",
+      "exit": 0,
+      "bytes": 7
+    },
+    {
+      "name": "search-help",
+      "exit": 0,
+      "bytes": 1062
+    },
+    {
+      "name": "cli-search",
+      "exit": 0,
+      "bytes": 1395
+    },
+    {
+      "name": "cli-missing-input",
+      "exit": 1,
+      "bytes": 411
+    }
+  ],
+  "searches": [
+    {
+      "name": "search-first",
+      "status": "ok",
+      "direct": {
+        "status": "ok",
+        "total": 0,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        },
+        "handles": []
+      },
+      "related": {
+        "status": "ok",
+        "total": 558,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 1,
+          "has_more": true
+        },
+        "handles": [
+          "news-ycombinator-com"
+        ]
+      }
+    },
+    {
+      "name": "search-http-offset",
+      "status": "ok",
+      "direct": {
+        "status": "ok",
+        "total": 0,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        },
+        "handles": []
+      },
+      "related": {
+        "status": "ok",
+        "total": 558,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 1,
+          "has_more": true
+        },
+        "handles": [
+          "news-ycombinator-com"
+        ]
+      }
+    },
+    {
+      "name": "search-next",
+      "status": "ok",
+      "direct": {
+        "status": "ok",
+        "total": 0,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        },
+        "handles": []
+      },
+      "related": {
+        "status": "ok",
+        "total": 558,
+        "pagination": {
+          "limit": 1,
+          "offset": 1,
+          "count": 1,
+          "has_more": true
+        },
+        "handles": [
+          "lobste-rs"
+        ]
+      }
+    },
+    {
+      "name": "search-direct",
+      "status": "ok",
+      "direct": {
+        "status": "ok",
+        "total": 0,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        },
+        "handles": []
+      },
+      "related": {
+        "status": "not_requested"
+      }
+    },
+    {
+      "name": "search-scope",
+      "status": "ok",
+      "direct": {
+        "status": "ok",
+        "total": 0,
+        "pagination": {
+          "limit": 1,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        },
+        "handles": []
+      },
+      "related": {
+        "status": "not_requested"
+      }
+    }
+  ],
+  "contract": {
+    "base_url": "https://api.agent-data.dev/news-ycombinator-com"
+  }
+}

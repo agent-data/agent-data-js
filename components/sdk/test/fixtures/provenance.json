@@ -1,0 +1,26 @@
+{
+  "linkedin-openapi-20261201.json": {
+    "url": "https://agent-data.motie.dev/api/public/marketplace/listings/100f6972-a040-4884-9028-6267ab22c30a/openapi.json",
+    "observedDate": "2026-12-01",
+    "status": 200,
+    "bytes": 15403,
+    "sha256": "c2ae01b7b72edd7e8d12efb8586834c9a803e4422af912df6c04e0bc13d49296",
+    "form": "Public derivative of the observed OpenAPI document. Profile and cursor examples omitted."
+  },
+  "missing-source-http-20261202.json": {
+    "captureSha256": "5da6c6eaab970cd96c61e709868dd2e668a6356be40bd1579b2df0a0661be655",
+    "bodySha256": "bc9a21723a7c1babbb10d49ddcdf968e3c3f6bef3348cb84bde2ecc45a9698f6",
+    "note": "Actual public metadata HTTP404 capture; contains no credentials or account records. Request, status, headers and body are retained unchanged."
+  },
+  "metadataSuccess": {
+    "fixture": "../../../../test/fixtures/metadata/linkedin-public-metadata-20261202.json",
+    "provenance": "../../../../test/fixtures/metadata/metadata-provenance.json",
+    "note": "The public fixture retains the observed status and content type and omits profile and cursor examples from the body."
+  },
+  "sourceRequestIdentifier": {
+    "job_ref": "4481258965",
+    "source": "Retained real Find capture; original evidence location remains in the private release record.",
+    "sourceSha256": "745fba3aeeea03c03056ab403fc7ee36bf247db60d18e30868ae37f2f924d867",
+    "note": "Existing real Find record; only native request construction is tested, no source-detail response is invented."
+  }
+}

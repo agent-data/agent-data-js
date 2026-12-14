@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "artifact": {
+    "path": "openapi.json",
+    "sha256": "43faea925f32d061bac50bf5603fb7ba38ed9fc629cc04d68de12408f0ebf225"
+  },
+  "generation": {
+    "package": "@hey-api/openapi-ts",
+    "version": "0.99.0",
+    "configuration": "../../components/sdk/scripts/generate.mjs"
+  },
+  "scope": "The SDK uses this retained OpenAPI snapshot to generate TypeScript. The service maintains the contract producer and its revision history privately.",
+  "producerInputManifestSha256": "32598fb791ad8ae0928a23e994a0c187e25efde61fd45505fcea40732b985ac2",
+  "producerVerification": "All 53 input hashes matched the private revision that produced this snapshot. The snapshot predates later service changes."
+}

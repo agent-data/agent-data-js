@@ -1,0 +1,48 @@
+{
+  "source": {
+    "listingId": "f9a6ec16-0bfd-44d8-b3ee-073776745ee7",
+    "referenceSlug": "job-postings"
+  },
+  "versions": {
+    "before": {
+      "file": "job-postings-before.json",
+      "bytes": 23607,
+      "sha256": "986196c0cf968ba4c5bd4e0ab06c8f587f94a4849810e8dbc63e167d4571f319",
+      "manifestSource": {
+        "listing_id": "f9a6ec16-0bfd-44d8-b3ee-073776745ee7",
+        "reference_slug": "job-postings",
+        "sha256": "986196c0cf968ba4c5bd4e0ab06c8f587f94a4849810e8dbc63e167d4571f319",
+        "synced_at": "2026-07-15T04:30:02.651Z"
+      },
+      "catalog": {
+        "id": "f9a6ec16-0bfd-44d8-b3ee-073776745ee7",
+        "name": "Job Postings API",
+        "api": {
+          "base_url": "https://i2ovik0sjj.execute-api.us-east-2.amazonaws.com/prod",
+          "spec_url": "/api/public/marketplace/listings/f9a6ec16-0bfd-44d8-b3ee-073776745ee7/openapi.json",
+          "synced_at": "2026-07-15T04:30:02.651Z"
+        }
+      }
+    },
+    "after": {
+      "file": "job-postings-after.json",
+      "bytes": 25452,
+      "sha256": "f82093f0791b322b34b07e8b457bf3a06302e4d00405ed001cabf54dd50224cf",
+      "manifestSource": {
+        "listing_id": "f9a6ec16-0bfd-44d8-b3ee-073776745ee7",
+        "reference_slug": "job-postings",
+        "sha256": "f82093f0791b322b34b07e8b457bf3a06302e4d00405ed001cabf54dd50224cf",
+        "synced_at": "2026-07-31T19:28:49.475Z"
+      },
+      "catalog": {
+        "id": "f9a6ec16-0bfd-44d8-b3ee-073776745ee7",
+        "name": "Job Postings API",
+        "api": {
+          "base_url": "https://i2ovik0sjj.execute-api.us-east-2.amazonaws.com/prod",
+          "spec_url": "/api/public/marketplace/listings/f9a6ec16-0bfd-44d8-b3ee-073776745ee7/openapi.json",
+          "synced_at": "2026-07-31T19:28:49.475Z"
+        }
+      }
+    }
+  }
+}

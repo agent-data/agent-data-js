@@ -1,0 +1,1 @@
+import { TanStackVueQueryPlugin } from "./types.mjs";

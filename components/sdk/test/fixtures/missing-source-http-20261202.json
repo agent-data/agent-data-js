@@ -1,0 +1,24 @@
+{
+  "observedAt": "2026-12-02T05:33:47.118Z",
+  "request": {
+    "method": "GET",
+    "url": "https://agent-data.motie.dev/api/public/marketplace/listings/apt380-missing-source"
+  },
+  "status": 404,
+  "headers": {
+    "access-control-allow-headers": "Content-Type",
+    "access-control-allow-methods": "GET, OPTIONS",
+    "access-control-allow-origin": "*",
+    "connection": "keep-alive",
+    "content-length": "169",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Wed, 02 Dec 2026 05:33:47 GMT",
+    "etag": "W/\"a9-oAb7UqL2ycjKqpXobwspA3abKpI\"",
+    "x-clerk-auth-reason": "session-token-and-uat-missing",
+    "x-clerk-auth-status": "signed-out",
+    "x-powered-by": "Express",
+    "x-request-id": "req_508c58aec197e25eafc466ed"
+  },
+  "bodyText": "{\"error\":{\"code\":\"listing_not_found\",\"message\":\"Listing not found\",\"param\":\"listingId\",\"request_id\":\"req_508c58aec197e25eafc466ed\",\"retryable\":false,\"source\":\"gateway\"}}",
+  "sha256": "bc9a21723a7c1babbb10d49ddcdf968e3c3f6bef3348cb84bde2ecc45a9698f6"
+}

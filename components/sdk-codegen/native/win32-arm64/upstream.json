@@ -1,0 +1,8 @@
+{
+  "version": "1.41.0",
+  "archive": "oasdiff_1.41.0_windows_arm64.tar.gz",
+  "archiveSha256": "3f09d256bf3344b0afafef1e7955c235326f6980055d11867702d97f24559a1b",
+  "url": "https://github.com/oasdiff/oasdiff/releases/download/v1.41.0/oasdiff_1.41.0_windows_arm64.tar.gz",
+  "bytes": 6470377,
+  "sourceCommit": "33c3366e92be502a27bb412638dbbeab6db7ccf6"
+}

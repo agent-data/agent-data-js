@@ -1,0 +1,45 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:62374/api/v1/find/jobs/searches/8e13ee01-9130-469f-9a1c-1cc7be73c5cd"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "connection": "keep-alive",
+      "content-length": "495",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 08 Dec 2026 02:55:53 GMT",
+      "etag": "W/\"1ef-/6nVZfeVsmMoQwrDu03aN+pAlfA\"",
+      "keep-alive": "timeout=5",
+      "x-powered-by": "Express"
+    },
+    "body": {
+      "id": "8e13ee01-9130-469f-9a1c-1cc7be73c5cd",
+      "createdAt": "2026-12-08T02:48:54.856Z",
+      "updatedAt": "2026-12-08T02:55:53.393Z",
+      "request": {
+        "keywords": "data engineering",
+        "location": "London, United Kingdom",
+        "posted": {
+          "start": "2026-12-01T02:48:54.856Z",
+          "end": "2026-12-08T02:48:54.856Z"
+        },
+        "sources": [
+          "linkedin-com",
+          "hiring-cafe",
+          "bandana-com",
+          "4dayweek-io",
+          "kleinanzeigen-de"
+        ]
+      },
+      "status": "failed",
+      "error": {
+        "code": "find_deadline_exceeded",
+        "message": "Find could not finish within the original 300 seconds."
+      }
+    }
+  },
+  "capturedAt": "2026-12-08T02:55:53.594Z",
+  "boundary": "Actual local HTTP with explicitly injected local caller; real PostgreSQL/native Temporal state, not production authentication."
+}

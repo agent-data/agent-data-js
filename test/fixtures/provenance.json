@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "scope": "Selected contracts, listing and discovery metadata, and provenance. Sizes and SHA-256 digests cover the files in this directory. Replay uses historical data.",
+  "files": [
+    {
+      "path": "metadata/linkedin-public-metadata-20261202.json",
+      "bytes": 12806,
+      "sha256": "47041e4c21b30941435cedeeaf6146f77fb7c2eb56a518de1e86a2cd0da5d242",
+      "form": "Public derivative of the observed 200 response. Profile and cursor examples omitted."
+    },
+    {
+      "path": "metadata/metadata-provenance.json",
+      "bytes": 1955,
+      "sha256": "e6a7bd24664e50e7dca3eb672f4fcd3dc90bf358025de353fbe178b432a3575e",
+      "form": "Original observations with the public 200 fixture identity in place of the raw body identity."
+    },
+    {
+      "path": "source-docs/linkedin-com-http-docs.json",
+      "bytes": 19457,
+      "sha256": "6983ac1f07239d245a2464e057af141ef5349c0318890fcbfbfa908eeb17abee",
+      "form": "Public derivative. Profile and cursor examples and two identifying CLI commands omitted."
+    },
+    {
+      "path": "source-docs/stockx-http-contract.json",
+      "bytes": 27999,
+      "sha256": "a797fab5f88cb016664f32bf2f08f30bfc17fa71d6d8e1f923fe7acd2b5612f3",
+      "form": "Public copy without the temporary capture path. The request and response are unchanged."
+    },
+    {
+      "path": "source-docs/flight-contract.json",
+      "bytes": 68404,
+      "sha256": "c7878c6c8f77711f5a6bd1086640adfe8db1ad3deabe8afc1350f519526364e5",
+      "form": "unchanged retained capture or its contemporaneous provenance"
+    },
+    {
+      "path": "discovery/extension-target.json",
+      "bytes": 892,
+      "sha256": "e9d32707a3031d26915623fd392b94213e9f775d709d428dce9e43d3872bad9e",
+      "form": "unchanged retained capture or its contemporaneous provenance"
+    },
+    {
+      "path": "discovery/search-first.json",
+      "bytes": 5495,
+      "sha256": "dc162ecf808835c3f687b040df7f92ec7914ca7318f6e39e11b840dfbe523d99",
+      "form": "unchanged retained capture or its contemporaneous provenance"
+    },
+    {
+      "path": "discovery/search-next.json",
+      "bytes": 4454,
+      "sha256": "7cb71b418e7a9db483653f81c9f8fea64184f947653400c08f34be242b4b3282",
+      "form": "unchanged retained capture or its contemporaneous provenance"
+    },
+    {
+      "path": "discovery/search-direct.json",
+      "bytes": 1395,
+      "sha256": "80796b582072081069cbcf2b0d3158e9a187d53df2e47ee6deea1a711e8fa248",
+      "form": "unchanged retained capture or its contemporaneous provenance"
+    },
+    {
+      "path": "discovery/summary.json",
+      "bytes": 4411,
+      "sha256": "7122fe479e1df1cfef4d1c1b38ef97d6be7bedf81f438fc0df9b7ef1f096c09d",
+      "form": "Public copy without the private source revision. The requests and results are unchanged."
+    }
+  ]
+}

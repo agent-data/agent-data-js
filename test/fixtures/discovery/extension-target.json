@@ -1,0 +1,45 @@
+{
+  "listingId": "c96b10fb-7db3-4761-8b45-be46c4825d78",
+  "name": "Hacker News Read API",
+  "sourceHost": "news.ycombinator.com",
+  "contractVersion": "2adfa30c4a23c71c52ee59b5cbedd260c60bd34a18ffa81b4d5e9203781ebe09",
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/v1/domains"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/feeds"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/feeds/{feed}"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/items/{item_id}"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/items/{item_id}/discussion"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/poll"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/search"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{username}"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/users/{username}/activity"
+    }
+  ],
+  "canStart": true
+}

@@ -1,0 +1,1 @@
+import { TanStackSolidQueryPlugin } from "./types.mjs";

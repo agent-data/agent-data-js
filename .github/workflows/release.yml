@@ -1,0 +1,184 @@
+name: Prepare or stage SDK packages
+
+# Intended for the standalone agent-data/agent-data-js repository.
+# Contracts and first-name bootstrap: RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Prepare archives, or stage an already reviewed preparation
+        type: choice
+        options: [prepare, stage]
+        default: prepare
+        required: true
+      scope:
+        description: Preparation scope (ignored when staging)
+        type: choice
+        options: [sdk, all]
+        default: sdk
+        required: true
+      candidate_run_id:
+        description: Required for stage; run ID containing sdk-candidate
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: inputs.operation == 'prepare'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.23.4'
+          package-manager-cache: false
+      # npm 11 rejects lockfiles with unpublished optional dependencies: npm/cli#10193.
+      # Keep registry identities intact; staging uses npm 11 with these exact archives.
+      - name: Use an isolated preparation CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund npm@10.9.9
+          echo "$RUNNER_TEMP/npm-tooling/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Build and pack the SDK
+        run: |
+          mkdir "$RUNNER_TEMP/candidate"
+          npm ci --prefix components/sdk --ignore-scripts --no-audit --no-fund
+          npm run generate --prefix components/sdk
+          git diff --exit-code -- components/sdk/src/generated
+          npm run build --prefix components/sdk
+          cd components/sdk
+          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/candidate/sdk-pack.json"
+      - name: Check the installed SDK archive
+        run: |
+          mkdir "$RUNNER_TEMP/sdk-consumer"
+          cd "$RUNNER_TEMP/sdk-consumer"
+          printf '%s\n' '{"private":true,"type":"module"}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/candidate/agent-data-sdk-*.tgz
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createRequire } from 'node:module';
+          import { AgentData, AgentDataError, defineSource } from '@agent-data/sdk';
+          const cjs = createRequire(import.meta.url)('@agent-data/sdk');
+          assert.equal(AgentData, cjs.AgentData);
+          assert.equal(AgentDataError, cjs.AgentDataError);
+          assert.equal(defineSource, cjs.defineSource);
+          console.log('Installed SDK import/require identities match. No service request made.');
+          NODE
+          printf '%s\n' "import { AgentData, AgentDataError, defineSource } from '@agent-data/sdk';" 'export { AgentData, AgentDataError, defineSource };' > entry.mts
+          node "$GITHUB_WORKSPACE/components/sdk/node_modules/typescript/bin/tsc" --noEmit --strict --module NodeNext --target ES2022 entry.mts
+          npm test --prefix "$GITHUB_WORKSPACE/components/sdk"
+      - name: Download and pack the five native distributions
+        if: inputs.scope == 'all'
+        run: |
+          mkdir "$RUNNER_TEMP/oasdiff-archives"
+          for target in darwin linux-x64 linux-arm64 win32-x64 win32-arm64; do
+            metadata="components/sdk-codegen/native/$target/upstream.json"
+            archive=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1])).archive' "$metadata")
+            url=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1])).url' "$metadata")
+            curl --fail --location --silent --show-error "$url" --output "$RUNNER_TEMP/oasdiff-archives/$archive"
+            # The existing packer verifies the pinned upstream digest before extraction.
+            node components/sdk-codegen/scripts/pack-native.mjs --archives "$RUNNER_TEMP/oasdiff-archives" --output "$RUNNER_TEMP/candidate" --target "$target" > "$RUNNER_TEMP/candidate/native-$target-pack.json"
+          done
+      - name: Pack and check the installed codegen archive
+        if: inputs.scope == 'all'
+        run: |
+          npm ci --prefix components/sdk-codegen --ignore-scripts --omit=optional --no-audit --no-fund
+          npm run prepare:types --prefix components/sdk-codegen
+          cd components/sdk-codegen
+          npm pack --ignore-scripts --json --pack-destination "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/candidate/codegen-pack.json"
+          mkdir "$RUNNER_TEMP/codegen-consumer"
+          cd "$RUNNER_TEMP/codegen-consumer"
+          printf '%s\n' '{"private":true,"type":"module"}' > package.json
+          npm install --ignore-scripts --omit=optional --no-audit --no-fund "$RUNNER_TEMP"/candidate/agent-data-sdk-*.tgz "$RUNNER_TEMP"/candidate/agent-data-codegen-*.tgz "$RUNNER_TEMP"/candidate/agent-data-oasdiff-linux-x64-*.tgz
+          ./node_modules/.bin/agent-data-codegen --help
+          sdk_archives=("$RUNNER_TEMP"/candidate/agent-data-sdk-*.tgz)
+          native_archives=("$RUNNER_TEMP"/candidate/agent-data-oasdiff-linux-x64-*.tgz)
+          codegen_archives=("$RUNNER_TEMP"/candidate/agent-data-codegen-*.tgz)
+          CODEGEN_TARBALL=${codegen_archives[0]}
+          SDK_TARBALL=${sdk_archives[0]}
+          CODEGEN_NATIVE_TARBALL=${native_archives[0]}
+          export SDK_TARBALL CODEGEN_NATIVE_TARBALL CODEGEN_TARBALL
+          npm test --prefix "$GITHUB_WORKSPACE/components/sdk-codegen"
+      - name: Record candidate identity and contents
+        env:
+          CANDIDATE_SCOPE: ${{ inputs.scope }}
+        run: |
+          git rev-parse HEAD > "$RUNNER_TEMP/candidate/source-commit.txt"
+          printf '%s\n' "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/candidate/source-repository.txt"
+          printf '%s\n' "$CANDIDATE_SCOPE" > "$RUNNER_TEMP/candidate/scope.txt"
+          node --version > "$RUNNER_TEMP/candidate/node-version.txt"
+          npm --version > "$RUNNER_TEMP/candidate/npm-version.txt"
+          printf '%s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/candidate/preparation-run.txt"
+          cd "$RUNNER_TEMP/candidate"
+          for archive in *.tgz; do
+            tar -tzf "$archive" > "$archive.files.txt"
+            tar -xOf "$archive" package/package.json > "$archive.package.json"
+          done
+          sha256sum ./*.tgz > SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sdk-candidate
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error
+          compression-level: 0
+
+  stage:
+    if: inputs.operation == 'stage'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    concurrency:
+      group: npm-sdk-stage
+      cancel-in-progress: false
+    steps:
+      - name: Require the selected preparation
+        env:
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+        run: |
+          test -n "$CANDIDATE_RUN_ID" || { echo 'candidate_run_id is required for stage.' >&2; exit 1; }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.23.4'
+          package-manager-cache: false
+      - name: Use an isolated release CLI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund npm@11.21.3
+          echo "$RUNNER_TEMP/npm-tooling/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sdk-candidate
+          path: ${{ runner.temp }}/candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run_id }}
+      - name: Verify source identity and approved archive bytes
+        run: |
+          cd "$RUNNER_TEMP/candidate"
+          test "$(cat source-commit.txt)" = "$GITHUB_SHA" || { echo 'Dispatch stage at the exact preparation commit.' >&2; exit 1; }
+          test "$(cat source-repository.txt)" = "$GITHUB_REPOSITORY" || { echo 'Candidate repository differs from this workflow.' >&2; exit 1; }
+          sha256sum --check SHA256SUMS
+      - name: Stage the retained archives with npm OIDC
+        run: |
+          mkdir "$RUNNER_TEMP/stage-results"
+          cd "$RUNNER_TEMP/candidate"
+          # Staging creates pending versions. Only a maintainer can approve them.
+          # SDK/native approval and verification must precede codegen approval.
+          shopt -s nullglob
+          archives=(agent-data-sdk-*.tgz agent-data-oasdiff-*.tgz agent-data-codegen-*.tgz)
+          test "${#archives[@]}" -gt 0
+          for archive in "${archives[@]}"; do
+            npm stage publish "./$archive" --access public --tag latest --provenance --ignore-scripts --json > "$RUNNER_TEMP/stage-results/$archive.stage.json"
+          done
+      - name: Preserve stage results, including partial success
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: npm-stage-results
+          path: ${{ runner.temp }}/stage-results/
+          if-no-files-found: warn
