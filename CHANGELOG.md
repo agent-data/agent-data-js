@@ -1,8 +1,8 @@
 # Release notes
 
-## Source-generation tool 0.1.0 (unreleased)
+## Source-generation tool 0.1.0
 
-The [package instructions](components/sdk-codegen/README.md) describe the upcoming `@agent-data/codegen` release. Use the [SDK alone](README.md#install) to inspect APIs or run existing generated clients.
+[Install `@agent-data/codegen@0.1.0`](components/sdk-codegen/README.md#install) to generate TypeScript clients and review updates. Use the [SDK alone](README.md#install) to inspect APIs or run existing generated clients.
 
 - Generate a typed client and its settings from a catalog API handle with `add`.
 - Use `check` to save an update candidate and `preview` to inspect contract and declaration changes.
