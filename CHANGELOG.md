@@ -16,11 +16,9 @@ See [tool requirements](COMPATIBILITY.md#source-generation-tool) for Node.js and
 
 - [Inspect operations](https://docs.agent-data.dev/integrations/typescript/sources/) with `apis.open()` and [query an API](https://docs.agent-data.dev/quickstart/#query-an-api).
 - [Build an API](https://docs.agent-data.dev/tutorials/build-an-api/#build-an-api) from a website or [extend an existing API](https://docs.agent-data.dev/tutorials/build-an-api/#extend-an-api).
-- Use `find()` for shopping, dining, and saved cursor reads. Use `find.jobs` for new [job searches](https://docs.agent-data.dev/integrations/typescript/#job-searches).
+- Use `find()` for shopping, dining, and saved cursor reads. Use `find.jobs` for new job searches.
 
 ### Job search results
-
-Check [job search charges](https://docs.agent-data.dev/usage/#find-job-searches) before you submit a search or request another page.
 
 `find.jobs.search()` waits for completion and returns the first saved page. If you already have a search ID, `find.jobs.waitForSearch(id)` returns the successful search record. Pass `result.firstPageCursor` from that record to `find.jobs.getPage()` to read the first page.
 
