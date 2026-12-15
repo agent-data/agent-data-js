@@ -1,17 +1,19 @@
 # Release SDK packages
 
-[`@agent-data/sdk@0.3.0`](https://www.npmjs.com/package/@agent-data/sdk/v/0.3.0) is public. The [tooling release](#prepare-a-separate-tooling-release) uses this SDK for tests only. Stage the five native comparators first, then `@agent-data/codegen` after verification.
+[`@agent-data/sdk@0.3.0`](https://www.npmjs.com/package/@agent-data/sdk/v/0.3.0), [`@agent-data/codegen@0.1.0`](components/sdk-codegen/README.md#install), and all five native comparators at `1.41.0` are public. **Never stage a published version again.**
 
-**Staging a new name immediately publishes a `0.0.0-stage` placeholder.** npm holds the requested version until a maintainer approves it with two-factor authentication (2FA). You cannot replace published package files.
+For a new release, use the versions from the reviewed manifests. GitHub Actions submits archives for review. A maintainer [approves each version in npm](#inspect-and-approve-pending-packages) with two-factor authentication (2FA).
 
 ## Choose a workflow run
 
 In GitHub Actions, select [**Prepare or stage SDK packages**](.github/workflows/release.yml) on the reviewed `main` commit. Use one row per run. Leave `stage_group` at its default (`sdk`) outside staging.
 
+For [tooling](#prepare-a-separate-tooling-release), check all five comparator versions before staging codegen. Skip native staging only if all five published versions and archive checksums match the reviewed candidates. Run `verify-public` before staging codegen.
+
 | `operation` | `scope` | `stage_group` | Task |
 | --- | --- | --- | --- |
 | `prepare` | `tooling` | default | Build six archives and test all six targets. |
-| `stage` | `tooling` | `native` | Submit the five reviewed comparators for approval. |
+| `stage` | `tooling` | `native` | Submit five new comparator versions. For a partial set, follow [native recovery](#resolve-an-uncertain-submission). |
 | `verify-public` | `tooling` | default | Test the codegen archive with the five published comparators. |
 | `stage` | `tooling` | `codegen` | Submit codegen alone after all six checks pass. |
 | `verify-release` | `tooling` | default | Test installation and reinstallation from npm after codegen publication. |
@@ -25,12 +27,12 @@ Supply the [reviewed inputs](#stage-the-inspected-candidate) for `stage` and `ve
 
 1. Review the workflow, package manifests, and READMEs on public `main`. Check the `agent-data/agent-data-js` repository URL in each manifest.
 2. Check publish access under `@agent-data`, 2FA, and the public registry (`https://registry.npmjs.org/`). Check for a scope override.
-3. Review versions, tags, pending stages, and all trusted publishers with the package owner. [Choose the staging method](#configure-staging-authority) before preparation.
+3. Review versions, tags, pending stages, and all trusted publishers with the package owner. [Check staging authority](#configure-staging-authority) before preparation.
 4. Resolve any name or version conflict with [npm Support](https://www.npmjs.com/support). A public 404 cannot establish availability.
 
 Treat workflow summaries, logs, and artifacts as public. Check the source, documentation, and local archive for secrets and personal data before upload.
 
-Before announcing the repository, check [GitHub Issues](https://github.com/agent-data/agent-data-js/issues) and the [private reporting form](https://github.com/agent-data/agent-data-js/security). Check that the security maintainer has access and receives notifications.
+Check [GitHub Issues](https://github.com/agent-data/agent-data-js/issues) and the [private reporting form](https://github.com/agent-data/agent-data-js/security). Check that the security maintainer has access and receives notifications.
 
 ## Use release tooling without changing personal defaults
 
@@ -41,7 +43,7 @@ Use Node.js `22.23.4` and the same npm versions as the workflow.
 | Prepare and test archives | `10.9.9` |
 | Stage packages and check registry signatures | `11.21.3` |
 
-[npm 11 can reject lockfiles with unpublished optional dependencies](https://github.com/npm/cli/issues/10193). This affects the source-generation tool. Keep its package names and lockfile intact, and check the upstream fix before changing the preparation version.
+[npm 11 can reject lockfiles with unpublished optional dependencies](https://github.com/npm/cli/issues/10193). Keep the preparation version pinned until you check the upstream fix against the tooling lockfile.
 
 For local commands, use a POSIX shell with Node.js, npm, `tar`, `cmp`, and `shasum`. The [local SDK build](#build-the-sdk-locally) needs only the preparation tools.
 
@@ -92,9 +94,11 @@ Install the tarball in a clean application outside the checkout. Check the lockf
 
 ## Prepare a separate tooling release
 
-Review the [codegen README](components/sdk-codegen/README.md) and installed CLI help before packing. The tooling build checks the published SDK archive against its verified SHA-256. Keep that SDK archive outside the tooling set.
+Review the [codegen README](components/sdk-codegen/README.md) and installed CLI help before packing. The tooling build checks the published SDK `0.3.0` archive against its verified SHA-256. Keep that SDK archive outside the tooling set.
 
-Expect only these six tarballs. Check each [native package](components/sdk-codegen/native/REDISTRIBUTION.md) for its target platform, executable digest, and notices. Both Mac architectures use the same archive.
+Expect six tarballs. The table shows the published filenames. For a new release, match the filenames to the reviewed versions.
+
+Check each [native package](components/sdk-codegen/native/REDISTRIBUTION.md) for its target platform, executable digest, and notices. Both Mac architectures use the same archive.
 
 | Target or tool | Archive |
 | --- | --- |
@@ -153,7 +157,7 @@ Review Linux, Windows, and macOS results for both x64 and arm64. Record the host
 
 - `prepare` offers all five local archives as optional dependencies. The separate Linux test installs its comparator explicitly.
 - `verify-public` uses the same codegen archive and lets npm select a published comparator.
-- `verify-release` installs only the SDK and codegen directly from npm, then repeats installation with `npm ci`. Check the exact development dependency `@agent-data/codegen@0.1.0`.
+- `verify-release` installs only the SDK and codegen directly from npm, then repeats installation with `npm ci`. Match the exact codegen development dependency to the [reviewed manifest](components/sdk-codegen/package.json).
 
 For each target, compare both `verify-release` inspections with the reviewed archives. A successful job alone does not prove a match.
 
@@ -215,33 +219,22 @@ Local builds do not produce npm provenance. Use the registry package for public 
 
 ## Configure staging authority
 
-Check authority for each selected name with the npm owner. Prefer a package-specific, stage-only [trusted publisher](https://docs.npmjs.com/trusted-publishers/#for-github-actions) through OpenID Connect (OIDC). Check the [publisher settings](#configure-future-sdk-releases) before preparation.
+Use a package-specific [trusted publisher](https://docs.npmjs.com/trusted-publishers/#for-github-actions) through OpenID Connect (OIDC) for each package you stage. Check all existing connections with the npm owner. SDK access does not establish tooling access.
 
-Use the workflow without a stored token for trusted publishing. SDK access does not establish tooling access.
+The SDK, native comparators, and codegen share one `stage` job. The job uses a GitHub-hosted runner without a GitHub environment or stored npm token. [OIDC permission](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idpermissions) applies to the entire job.
 
-### First release without a trusted publisher
+Check these settings in npm for each selected package.
 
-[npm trust](https://docs.npmjs.com/cli/v11/commands/npm-trust/#prerequisites) requires an existing package. Use `first-tooling-stage` only if a [new name](https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages/) requires temporary access. The job stops if the selected secret is missing, even with a matching trusted publisher.
+| Setting | Value |
+| --- | --- |
+| Organization and repository | `agent-data` and `agent-data-js` |
+| Workflow filename | `release.yml` |
+| Environment | Leave blank. |
+| Allowed actions | Stage only. Leave direct publication and tag management off. |
 
-For trusted publishing, [restore tokenless staging](#restore-tokenless-staging) before preparation. SDK staging already uses the job without an environment.
+If the connection is missing, check [npm’s prerequisites](https://docs.npmjs.com/cli/v11/commands/npm-trust/#prerequisites) before adding one. Create a connection only when the release can meet npm’s [48-hour validation window](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). Never publish a test version for validation.
 
-Use a separate [GitHub environment](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags) and a fresh token for each group.
-
-| `stage_group` | Environment | Environment secret |
-| --- | --- | --- |
-| `native` | `npm-native-first-stage` | `NPM_NATIVE_FIRST_STAGE_TOKEN` |
-| `codegen` | `npm-codegen-first-stage` | `NPM_CODEGEN_FIRST_STAGE_TOKEN` |
-
-1. Restrict the selected environment to the `main` branch. Check [protection rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments#using-environments-without-deployments) for compatibility with `deployment: false`.
-2. Review workflows and pending jobs that can request the environment. Check that no repository or organization [secret](https://docs.github.com/en/actions/reference/security/secrets) shares the name.
-3. Record the SDK’s versions, integrity, tags, and deprecation status. Include the same details for other packages within the grant.
-4. After archive review, get the owner’s approval for the exact names, public placeholders, and submission window.
-
-**Stop for separate approval if npm offers only the entire `@agent-data` scope.** A [stage-only token](https://docs.npmjs.com/about-access-tokens/#about-stage-only-tokens) can move tags and deprecate versions across its grant. This exposes the live SDK and any published comparators.
-
-Have the owner [create a granular token](https://docs.npmjs.com/creating-and-viewing-access-tokens/#creating-granular-access-tokens-on-the-website) with **Read and write (stage only)** for the narrowest available grant. Select the shortest available expiry. Leave organization permissions and 2FA bypass off.
-
-Enter the token directly into the selected environment secret. Only that group’s submission step receives it as `NODE_AUTH_TOKEN`. If setup stops, [remove temporary access immediately](#remove-temporary-access).
+Check validation in npm after staging and again after approval. A successful submission alone does not establish validation.
 
 ## Stage the inspected candidate
 
@@ -260,39 +253,17 @@ Supply these inputs for [`stage` and `verify-public`](#choose-a-workflow-run). U
 | `verification_run_id`, `verification_run_attempt` | Codegen staging only. Use the successful `verify-public` run and attempt for this artifact. |
 | `recovery_targets` | Leave empty except for [native recovery](#resolve-an-uncertain-submission). |
 
-Before each submission, check npm’s queue, versions, tags, and permissions again. Check for competing runs, including [reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). Staging jobs share [one group](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency) where a new job can replace a pending job.
+Before each submission, check npm’s queue, versions, tags, and permissions again. Check for competing runs, including [reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). The `stage` job uses [one concurrency group](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency) where a new run can replace a pending job.
 
-1. Check authorization for the exact names, versions, public placeholders, and signing records.
-2. Dispatch `stage` once. If GitHub requires environment review, approve only the selected run.
+1. Check authorization for the exact package names, versions, and public signing records.
+2. Dispatch `stage` once for the selected group.
 3. Record each [npm receipt](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/lib/commands/publish.js#L196-L222) from the job summary. Keep both run identities, hashes, stage ID, signing link, and outcome.
 
 The job checks the isolated npm CLI before the submission step. If the CLI fails to run or reports a version other than `11.21.3`, the job stops before submission.
 
 The job isolates and rechecks each archive, then calls `npm stage publish` with public access, `latest`, and provenance. It disables lifecycle scripts and automatic retries. Native submissions follow the [target order](#prepare-a-separate-tooling-release) one at a time and stop at the first failure.
 
-### Remove temporary access
-
-**Remove access immediately after each attempt**, including setup failure, cancellation, or an uncertain result. Never wait for npm validation or approval.
-
-1. [Revoke the token](https://docs.npmjs.com/revoking-access-tokens/) at npm. Remove the GitHub environment secret.
-2. Check both removals and record their times. Revocation can take up to an hour.
-3. Check for reruns and unexpected stages. Compare the SDK and every other affected package against the recorded registry state.
-4. Stop on any discrepancy, leaked credential, or uncertain cleanup. Never reuse a token between groups.
-
-Check logs and artifacts for accidental disclosure. Never copy raw npm output into the release record.
-
-### Restore tokenless staging
-
-After the last temporary group, restore tokenless staging. If codegen also needs temporary access, keep the reviewed workflow between groups without retaining any credentials.
-
-Make both changes together in [release.yml](.github/workflows/release.yml).
-
-1. Remove the `first-tooling-stage` job.
-2. Restore the condition on the `stage` job to `if: inputs.operation == 'stage'`.
-
-Without the second change, GitHub skips both tooling groups. Keep the signing commit for verification.
-
-Recheck [trusted publisher settings](#configure-future-sdk-releases) for each name. Repeat preparation and review after any workflow change before another submission.
+Check logs and artifacts for accidental disclosure. Never copy raw npm output into the release record. Keep the signing commit for [provenance checks](#check-signatures-and-provenance).
 
 ### Resolve an uncertain submission
 
@@ -319,10 +290,10 @@ node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage download "$STAGE_ID"
 
 1. Match the UUID, package, version, public access, `latest`, creation time, and SHA-1 against the reviewed submission.
 2. Compare the downloaded archive byte for byte with the reviewed tarball.
-3. Record the npm publisher separately from the GitHub signer. A token submission can show a user as publisher.
+3. Record the npm publisher separately from the GitHub signer.
 4. Follow the signing link to Sigstore. Match the workflow, commit, and available run details.
 5. Record any signed subject fields unavailable until publication. [Check them after approval](#check-public-installation).
-6. Wait for npm validation to finish in **Staged Packages**. Check cleanup and the exact pending UUID.
+6. Wait for npm validation to finish in **Staged Packages**. Check the exact pending UUID before approval.
 
 **Approval publishes the version.** For individual approval, use the verified stage ID and the interactive 2FA prompt.
 
@@ -330,7 +301,7 @@ node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage download "$STAGE_ID"
 node "$RELEASE_TOOLS/node_modules/npm/bin/npm-cli.js" stage approve "$STAGE_ID"
 ```
 
-If npm offers [batch approval](https://docs.npmjs.com/staged-publishing/#confirm-the-batch-action), select only the five verified native stages. Approve codegen separately.
+If npm offers [batch approval](https://docs.npmjs.com/staged-publishing/#confirm-the-batch-action), select only the verified pending native stages. Approve codegen separately.
 
 Check each result because a batch can partially succeed. [Reconcile uncertain results](#resolve-an-uncertain-submission) before another action.
 
@@ -389,27 +360,13 @@ An [audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/#audit-signatures) 
 5. Check the invocation URL against the **staging** run and attempt. The matching tarball digest links staging to the separate preparation run.
 6. Match [npm’s public ledger link](https://docs.npmjs.com/viewing-package-provenance/) to the log index in the signing link. Compare the decoded provenance payload’s SHA-256 with the log’s payload hash.
 
-## Configure future SDK releases
-
-Check existing grants for each package before adding a [trusted publisher](https://docs.npmjs.com/trusted-publishers/#for-github-actions). A token submission does not establish that a future OIDC connection works.
-
-For the workflow without a GitHub environment, use these settings in npm.
-
-| Setting | Value |
-| --- | --- |
-| Organization and repository | `agent-data` and `agent-data-js` |
-| Workflow filename | `release.yml` |
-| Environment | Leave blank. |
-| Allowed actions | Stage only. Leave direct publication and tag management off. |
-
-Create a new connection only when the next real release can meet npm’s [two-day validation window](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry). Check validation in npm after staging and after approval. Never publish a test version for validation.
-
 ## Retain the release record
 
 Keep the following evidence with each release.
 
 - Archives, manifests, file lists, sizes, hashes, source revision, tool versions, and installed package results.
-- Preparation, verification, and staging URLs, attempts, artifact ID, expiry, stage ID, signing evidence, and cleanup times.
+- Preparation, verification, and staging URLs, attempts, artifact ID, expiry, stage ID, and signing evidence.
+- Trusted publisher settings and validation status for each selected package.
 - Approval outcomes, errors without sensitive details, registry metadata, and signature checks.
 - Native binary identities and results for each target in a tooling release.
 
@@ -417,7 +374,7 @@ Keep the following evidence with each release.
 
 - [npm exec](https://docs.npmjs.com/cli/v10/commands/npm-exec/#description) adds the selected CLI to the command’s `PATH`. [npm scripts](https://docs.npmjs.com/cli/v10/commands/npm-run-script/#description) inherit that path.
 - [npm configuration](https://docs.npmjs.com/cli/v10/using-npm/config/#prefer-offline) defines cache reuse and retrieval of missing data. [npm ci](https://docs.npmjs.com/cli/v10/commands/npm-ci/) installs the locked source tree. npm still resolves dependencies that `--omit=optional` excludes from disk.
-- [npm staged publishing](https://docs.npmjs.com/staged-publishing/) defines placeholders and 2FA approval. [Stage commands](https://docs.npmjs.com/cli/v11/commands/npm-stage/) cover inspection and immutable tags.
+- [npm staged publishing](https://docs.npmjs.com/staged-publishing/) defines maintainer review and 2FA approval. [Stage commands](https://docs.npmjs.com/cli/v11/commands/npm-stage/) cover inspection and immutable tags.
 - [npm 11.21.3](https://github.com/npm/cli/blob/ae0528e68635c6bb921f851e9e6700e583f217a6/lib/commands/publish.js) stages the reviewed file without rebuilding it. [Publication](https://docs.npmjs.com/cli/v11/commands/npm-publish/) makes the version immutable.
 - [npm provenance](https://docs.npmjs.com/generating-provenance-statements/) requires a supported runner and matching source. [npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/) supplies archive inventories and integrity.
 - [Manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) uses the selected ref. [GitHub’s security guidance](https://docs.github.com/en/actions/reference/security/secure-use) covers scoped permissions and pinned actions.

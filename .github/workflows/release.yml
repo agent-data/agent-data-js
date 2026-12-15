@@ -208,16 +208,16 @@ jobs:
           compression-level: 0
 
   stage:
-    if: inputs.operation == 'stage' && (inputs.scope != 'tooling' || inputs.stage_group == 'sdk')
+    if: inputs.operation == 'stage'
     runs-on: ubuntu-24.04
-    permissions: &stage-permissions
+    permissions:
       contents: read
       actions: read
       id-token: write
-    concurrency: &stage-concurrency
+    concurrency:
       group: npm-sdk-stage
       cancel-in-progress: false
-    env: &stage-inputs
+    env:
       OPERATION: ${{ inputs.operation }}
       CANDIDATE_SCOPE: ${{ inputs.scope }}
       STAGE_GROUP: ${{ inputs.stage_group }}
@@ -231,31 +231,26 @@ jobs:
       VERIFICATION_RUN_ID: ${{ inputs.verification_run_id }}
       VERIFICATION_RUN_ATTEMPT: ${{ inputs.verification_run_attempt }}
     steps:
-      - &stage-checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22.23.4'
           package-manager-cache: false
-      - &stage-preflight
-        name: Require the reviewed preparation and applicable platform checks
+      - name: Require the reviewed preparation and applicable platform checks
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/stage.mjs preflight
-      - &stage-download
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ inputs.candidate_artifact_id }}
           path: ${{ runner.temp }}/candidate
           github-token: ${{ github.token }}
           run-id: ${{ inputs.candidate_run_id }}
-      - &stage-verify
-        name: Check the complete candidate and isolate selected archives
+      - name: Check the complete candidate and isolate selected archives
         run: node .github/scripts/stage.mjs verify
-      - &stage-install
-        name: Use an isolated release CLI
+      - name: Use an isolated release CLI
         run: |
           cd "$RUNNER_TEMP"
           npm install --prefix "$RUNNER_TEMP/npm-tooling" --ignore-scripts --no-audit --no-fund \
@@ -264,7 +259,7 @@ jobs:
               echo "Failed to install npm 11.21.3 (exit $status)." >&2
               exit "$status"
             }
-          # Check the CLI used by stage.mjs before the submission step receives a credential.
+          # Check the npm CLI that stage.mjs uses to submit the reviewed archives.
           # https://docs.npmjs.com/cli/v11/using-npm/config/#version
           cli="$RUNNER_TEMP/npm-tooling/node_modules/npm/bin/npm-cli.js"
           if ! version=$(node "$cli" --version 2>/dev/null); then
@@ -277,42 +272,6 @@ jobs:
           fi
       - name: Submit verified packages for maintainer approval
         run: node .github/scripts/stage.mjs submit
-
-  # Temporary first publication only. Restrict both environments to main.
-  # Reuse the checked steps without attaching either environment to SDK releases.
-  # https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases
-  first-tooling-stage:
-    if: inputs.operation == 'stage' && inputs.scope == 'tooling' && (inputs.stage_group == 'native' || inputs.stage_group == 'codegen')
-    runs-on: ubuntu-24.04
-    environment:
-      name: npm-${{ inputs.stage_group }}-first-stage
-      deployment: false
-    permissions: *stage-permissions
-    concurrency: *stage-concurrency
-    env: *stage-inputs
-    steps:
-      - *stage-checkout
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '22.23.4'
-          package-manager-cache: false
-          registry-url: https://registry.npmjs.org/
-      - *stage-preflight
-      - *stage-download
-      - *stage-verify
-      - *stage-install
-      - name: Submit the reviewed native packages for approval
-        if: inputs.stage_group == 'native'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_NATIVE_FIRST_STAGE_TOKEN }}
-        run: &stage-with-token |
-          : "${NODE_AUTH_TOKEN:?Missing staging token.}"
-          node .github/scripts/stage.mjs submit
-      - name: Submit the reviewed codegen archive for approval
-        if: inputs.stage_group == 'codegen'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_CODEGEN_FIRST_STAGE_TOKEN }}
-        run: *stage-with-token
 
   verify:
     name: ${{ inputs.operation == 'prepare' && 'verify' || inputs.operation }} (${{ matrix.os }}-${{ matrix.arch }})${{ inputs.operation == 'verify-public' && format(' · {0}', inputs.candidate_artifact_id) || '' }}
