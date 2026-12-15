@@ -39,7 +39,11 @@ Keep the contract and its [snapshot record](contracts/platform/provenance.json) 
 
 ## Work on the source-generation tool
 
-The [source-generation tool](components/sdk-codegen/README.md) has its own dependencies. Install them from `components/sdk-codegen`.
+The [source-generation tool](components/sdk-codegen/README.md) has its own dependencies. Use Node.js 22.18.0 or later and npm 10.9.9 for development.
+
+Keep credentials and private records out of commits, CI artifacts, and support uploads. Git ignore rules do not affect files Git already tracks.
+
+Install the dependencies from `components/sdk-codegen`.
 
 ```sh
 npm exec --yes --package=npm@10.9.9 -- npm ci --ignore-scripts --omit=optional
